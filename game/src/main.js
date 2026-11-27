@@ -5,7 +5,8 @@ import { createWorld, stepWorld, resetWorld, DT } from './world.js';
 import { createGL, makeMesh, meshFromFaces, box } from './gl.js';
 import { createScene, renderFrame } from './render.js';
 import * as scenery from './scenery.js';
-import { buildPlaneMesh, buildPropMesh, buildSprayMesh, buildCockpitMesh, buildNoseMesh } from './aircraft.js';
+import { buildPlaneMesh, buildPropMesh, buildSprayMesh, buildNoseMesh } from './aircraft.js';
+import { buildCockpit } from './cockpit.js';
 import { createHUD, updateHUD } from './hud.js';
 import { createAudio } from './audio.js';
 import { createInput } from './input.js';
@@ -51,7 +52,7 @@ function buildRenderer() {
     lane: scenery.buildLaneMesh,
     plane: buildPlaneMesh,
     prop: buildPropMesh,
-    cockpit: buildCockpitMesh,
+    cockpit: buildCockpit,
     nose: buildNoseMesh,
     spray: buildSprayMesh,
     beacon: (r) => makeMesh(r, meshFromFaces(box(0, 0, 0, 3, 3, 3, [1.0, 0.75, 0.15]))),

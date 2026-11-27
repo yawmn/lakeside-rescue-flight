@@ -95,3 +95,30 @@ headless physics (gentle landing scores, hard arrival crashes) → profiling on 
   the mesh crab 2*heading off the travel direction and pitch nose-down on
   climb) — now Ry(-h)/Rx(+pitch); measured from the v2 cockpit shot where
   the centre mullion sat at 35% of frame width instead of 50%.
+- 2026-11-28 00:24 WIB — OUT: plain cream-circle gauges with fixed painted
+  needles; flat turquoise water slab; flat sky gradient + hard-edged box
+  clouds; uniform grey-green mountain slopes and identical cone trees; hard
+  shoreline line; flat lambert-only lighting. IN: real instruments — each
+  gauge face is a canvas texture (ticks, numbers, red arcs, labels) and the
+  needles are separate meshes driven by LIVE sim values (SPD/ALT/FUEL/RPM),
+  attitude + heading are live canvas instruments, glass glint streaks over
+  each gauge, MFD radar (live gate dots + sweep) and digits screen (SPD/ALT/
+  fuel bar); water sun-glitter (deterministic wave shimmer from sim time) +
+  fading wake trail behind the floats; warmer dawn sky with horizon haze,
+  soft sun-glow disc, rounded ellipsoid clouds; terrain colour variation
+  (fbm jitter, ragged snow line, wet-sand waterline band), per-tree size/
+  colour variation, stronger distance haze, warm dawn key light. REASON:
+  user 00:23 WIB — "Bukan hanya kokpit tetapi keseluruhan tampilan game
+  menurut ku kurang" / "Kurang memuaskan". TECHNIQUE reference (studied,
+  NOT copied): Cayley flight simulator js/cockpit.js (MIT, cloned to /tmp
+  for reading only — face-on-texture + separate animated needle + glass
+  cover pattern) and Aeronaut/astra-projects plane-game (Canvas 2D
+  instrumentation) plus MSFS cockpit docs (gauges). All code written fresh
+  in our own raw-WebGL style; no engine switch (no Three.js), no new deps.
+  Render-only (gl.js, cockpit.js new, render.js, scenery.js, main.js
+  wiring); world.js / sim / HUD / controls untouched. Two defects found by
+  viewing the shots and fixed in the same pass: v1 water glitter was giant
+  white blobs (amplitude too high, frequency too low) and the sun-glow disc
+  was a huge flat moon (R 150) — glitter retuned (amp 0.12, power 90) and
+  glow shrunk (R 85); clouds read grey until given emissive 0.45; the yoke
+  hub cube blocked the attitude gauge and was removed, yoke lowered.

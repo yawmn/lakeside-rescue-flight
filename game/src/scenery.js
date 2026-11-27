@@ -6,9 +6,15 @@ import { terrainHeight, GATES, DOCK, LANE } from './world.js';
 import { mulberry32, fbm2 } from './rng.js';
 
 function terrainColour(h, x, z) {
+  // Seeded variation so slopes are not one flat tint: fbm jitter per band,
+  // a ragged snow line (noise shifts the rock/snow boundary), and a darker
+  // wet-sand band right at the waterline so the shore is not a hard line.
+  const n = fbm2(x * 0.02 + 3, z * 0.02 + 9);
+  const j = (a) => a + n * 0.045;
   if (h < 1.5) return [0.76, 0.70, 0.52]; // sand shore
-  if (h < 22) return [0.32, 0.48, 0.28]; // pine green
-  if (h < 48) return [0.45, 0.42, 0.38]; // rock
+  if (h < 2.6) return [0.58, 0.50, 0.36]; // wet sand at the waterline
+  if (h < 22) return [j(0.32), j(0.48), j(0.28)]; // pine green, varied
+  if (h < 48 + n * 9) return [j(0.45), j(0.42), j(0.38)]; // rock, ragged snow line
   return [0.96, 0.96, 0.98]; // snow
 }
 
@@ -77,9 +83,16 @@ export function buildSkyMesh(r) {
       };
       const col = (a) => {
         // Steep gradient: dawn blue is reached well below the zenith so the
-        // visible sky reads blue, not flat peach.
+        // visible sky reads blue, not flat peach. A pale haze band hugs the
+        // horizon so far peaks melt into the sky instead of ending in a line.
         const k = Math.min(1, (a / (Math.PI * 0.5)) * 2.1);
-        return [hor[0] + (top[0] - hor[0]) * k, hor[1] + (top[1] - hor[1]) * k, hor[2] + (top[2] - hor[2]) * k];
+        let c = [hor[0] + (top[0] - hor[0]) * k, hor[1] + (top[1] - hor[1]) * k, hor[2] + (top[2] - hor[2]) * k];
+        if (a < 0.16) {
+          const haze = Math.min(1, (0.16 - a) / 0.16);
+          const hz = [1.0, 0.88, 0.72];
+          c = [c[0] + (hz[0] - c[0]) * haze * 0.6, c[1] + (hz[1] - c[1]) * haze * 0.6, c[2] + (hz[2] - c[2]) * haze * 0.6];
+        }
+        return c;
       };
       const v = (a, t) => { const p = pt(a, t), c = col(a); return [p[0], p[1], p[2], c[0], c[1], c[2]]; };
       faces.push({ normal: [0, -1, 0], verts: [v(a0, t0), v(a0, t1), v(a1, t1), v(a1, t0)] });
@@ -89,8 +102,25 @@ export function buildSkyMesh(r) {
 }
 
 export function buildSunMesh(r) {
-  // Round sun disc (triangle fan in the XY plane), pale gold.
+  // Round sun disc (triangle fan in the XY plane), pale gold, plus a larger
+  // soft glow disc behind it so the dawn sun reads as a light source, not a
+  // flat coin. The glow is drawn first (behind) with a lower emissive.
   const faces = [];
+  const glow = (R, c) => {
+    const N = 18;
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+      faces.push({
+        normal: [0, 0, 1],
+        verts: [
+          [0, 0, -2, c[0], c[1], c[2]],
+          [Math.cos(a0) * R, Math.sin(a0) * R, -2, c[0], c[1], c[2]],
+          [Math.cos(a1) * R, Math.sin(a1) * R, -2, c[0], c[1], c[2]],
+        ],
+      });
+    }
+  };
+  glow(85, [0.95, 0.72, 0.42]);
   const N = 18, R = 46;
   const c = [1.0, 0.88, 0.55];
   for (let i = 0; i < N; i++) {
@@ -107,14 +137,38 @@ export function buildSunMesh(r) {
   return makeMesh(r, meshFromFaces(faces));
 }
 
+// Flattened ellipsoid (lat/long grid) — the soft rounded volume clouds are
+// built from, instead of hard-edged boxes.
+function ellipsoidFaces(cx, cy, cz, rx, ry, rz, col, rings = 6, segs = 10) {
+  const faces = [];
+  const pt = (ri, si) => {
+    const a = (ri / rings) * Math.PI, t = (si / segs) * Math.PI * 2;
+    const nx = Math.sin(a) * Math.cos(t), ny = Math.cos(a), nz = Math.sin(a) * Math.sin(t);
+    return { p: [cx + nx * rx, cy + ny * ry, cz + nz * rz], n: [nx, ny, nz] };
+  };
+  const V = (q) => [q.p[0], q.p[1], q.p[2], col[0], col[1], col[2]];
+  for (let ri = 0; ri < rings; ri++) {
+    for (let si = 0; si < segs; si++) {
+      const a = pt(ri, si), b = pt(ri + 1, si), c2 = pt(ri + 1, si + 1), d = pt(ri, si + 1);
+      const n = [(a.n[0] + b.n[0] + c2.n[0] + d.n[0]) / 4, (a.n[1] + b.n[1] + c2.n[1] + d.n[1]) / 4, (a.n[2] + b.n[2] + c2.n[2] + d.n[2]) / 4];
+      faces.push({ normal: n, verts: [V(a), V(b), V(c2), V(d)] });
+    }
+  }
+  return faces;
+}
+
 export function buildCloudMesh(r) {
   const rng = mulberry32(21);
   const faces = [];
   for (let i = 0; i < 16; i++) {
     const x = -650 + rng() * 1300, y = 110 + rng() * 90, z = -1300 + rng() * 2000;
     const s = 30 + rng() * 55;
-    faces.push(...box(x, y, z, s, s * 0.22, s * 0.55, [0.99, 0.97, 0.95]));
-    faces.push(...box(x + s * 0.4, y + s * 0.08, z, s * 0.6, s * 0.18, s * 0.4, [0.97, 0.94, 0.92]));
+    // A cloud reads as 3 overlapping soft blobs: a wide flat base, a tall
+    // centre puff, and a warm-lit underside — same positions/sizes as the
+    // old boxes, so the composition does not move.
+    faces.push(...ellipsoidFaces(x, y, z, s, s * 0.16, s * 0.5, [0.99, 0.97, 0.95]));
+    faces.push(...ellipsoidFaces(x - s * 0.25, y + s * 0.10, z, s * 0.55, s * 0.16, s * 0.35, [1.0, 0.99, 0.97]));
+    faces.push(...ellipsoidFaces(x + s * 0.3, y + s * 0.06, z, s * 0.45, s * 0.12, s * 0.3, [0.98, 0.93, 0.88]));
   }
   return makeMesh(r, meshFromFaces(faces));
 }
@@ -204,10 +258,16 @@ export function buildTreeMesh(r) {
   function pine(x, z, s) {
     const h = terrainHeight(x, z);
     if (h < 1.5) return;
-    faces.push(...box(x, h + 1.5 * s, z, 0.9 * s, 3 * s, 0.9 * s, [0.40, 0.28, 0.16]));
-    const V = (px, py, pz) => [px, py, pz, 0.16, 0.38, 0.20];
+    // Seeded per-tree variation: trunk tone, foliage tone and cone width,
+    // so the forest is not 90 identical clones.
+    const tj = (rng() - 0.5) * 0.08;
+    const gj = (rng() - 0.5) * 0.09;
+    const trunk = [0.40 + tj, 0.28 + tj * 0.5, 0.16 + tj * 0.5];
+    const green = [0.16 + gj, 0.38 + gj, 0.20 + gj * 0.5];
+    faces.push(...box(x, h + 1.5 * s, z, 0.9 * s, 3 * s, 0.9 * s, trunk));
+    const V = (px, py, pz) => [px, py, pz, green[0], green[1], green[2]];
     const apex = [x, h + 9 * s, z];
-    const b1 = 3.2 * s, y1 = h + 3 * s;
+    const b1 = (2.7 + rng() * 1.1) * s, y1 = h + 3 * s;
     faces.push({ normal: [0, 0, 1], verts: [V(x - b1, y1, z + b1), V(x + b1, y1, z + b1), V(apex[0], apex[1], apex[2])] });
     faces.push({ normal: [0, 0, -1], verts: [V(x + b1, y1, z - b1), V(x - b1, y1, z - b1), V(apex[0], apex[1], apex[2])] });
     faces.push({ normal: [1, 0, 0], verts: [V(x + b1, y1, z - b1), V(x + b1, y1, z + b1), V(apex[0], apex[1], apex[2])] });

@@ -362,3 +362,96 @@ Verification (commands + outputs):
   both times (byte-identical). Game 13 files / 73,671 bytes, dossier
   362,637 bytes. (Hash changed from a4a10710… because screenshots +
   aircraft/render code changed, as expected.)
+
+### Kit check on re-bundle at new HEAD (28 Nov 00:25 WIB)
+- Bundle: /tmp/lakeside-bundle-v3.tar.gz, 3,142,515 bytes, sha256
+  8f32626ccde68975bd9d1aaa939a4b4c882b851c02cfee5f43c54ff48a37612a.
+  Manifest: repo commit 6633df1, 23 sessions (21 + polish d268df30 +
+  this cockpit session ea4d3955, collected repo-reference).
+  Bundle flags (same as v1/v2): --mcp none --provider meta --model
+  muse-spark-1.3 --effort default. First bare attempt failed on the missing
+  flags (run record not whole) — re-ran with the flags; kit NOT
+  re-downloaded (level 50 vs site 60 note unchanged; per task instruction).
+- Check: `node <kit>/cli/makefun.mjs check --repo . --worktree
+  --transcripts /tmp/lakeside-bundle-v3.tar.gz --json` => ok: true,
+  failed: []. Authorship 90.6% (2422/2673; 11 copied, 0 pasted).
+  thinking_priced + thinking_revised PASS. Usage-row warning as expected
+  (L-09): 0 rows on 17 of 23 sessions incl. this cockpit session — rows
+  attach after the turn ends; the parent re-runs the SELECT + re-bundles
+  before submit if it wants them attached.
+- Submission-phase checks (repo_public, repo_owner,
+  repo_created_after_open, commit_in_repo, duplicate_snapshot) run only
+  at submit, not failures here.
+- NO SUBMISSION made. Fallback HEAD ccf9a8e untouched in history
+  (cockpit is a commit on top, 6633df1; no force-push, no rewrite).
+- This appendix is uncommitted in the working tree on purpose — committing
+  it would change HEAD and stale the bundle again; the pre-submit
+  re-bundle picks it up.
+
+## COCKPIT GAUGES + OVERALL VISUAL PASS (28 Nov 00:24–00:50 WIB)
+User scope expansion 00:23 WIB: "Bukan hanya kokpit tetapi keseluruhan
+tampilan game menurut ku kurang" / "Kurang memuaskan". Two jobs in one pass:
+(1) real cockpit instruments, (2) overall look. BRIEF.md swap recorded.
+Technique reference (studied, NOT copied): Cayley js/cockpit.js (MIT,
+cloned to /tmp/cayley-study for reading only — face-on-canvas-texture +
+separate live needle + glass cover pattern) and Aeronaut plane-game (Canvas
+2D instrumentation) + MSFS cockpit docs. All code written fresh in our own
+raw-WebGL style; no engine switch, no new deps, no copied lines.
+Changes (render-only — gl.js, cockpit.js NEW, render.js, scenery.js,
+main.js wiring; world.js / sim / HUD / controls untouched):
+- gl.js: texture support (aUV, uTex/uUseTex, uAlpha for glass/wake,
+  uTime for deterministic shimmer, uGlitter water sparkle), warm dawn key
+  light (+gold on sunlit faces). makeTexMesh/drawTexMesh/createTexture/
+  updateTexture added; drawMesh gains opts {alpha, glitter}.
+- cockpit.js NEW (14 files now, was 13): 6 gauge faces as canvas textures
+  (ticks, numbers, red arcs, labels); needles are separate meshes driven by
+  LIVE sim values (SPD km/h, ALT m, FUEL %, RPM = throttle*2700); attitude
+  (live horizon + pitch ladder) and heading (live rotating compass card)
+  redrawn per frame from sim state; glass glint streaks; MFD radar (live
+  gate dots + sweep from sim time) and digits screen (SPD/ALT/GATE/fuel
+  bar); yoke reshaped (bar + 2 grips, lowered, no hub cube); panel screws.
+- scenery.js: terrain fbm colour jitter + ragged snow line + wet-sand
+  waterline band; sky horizon haze band; sun glow disc (R 85); clouds
+  rebuilt as rounded ellipsoid clusters (same positions/sizes); per-tree
+  size/colour variation.
+- render.js: water drawn with glitter; wake trail (fading V of foam behind
+  floats when on water + speed > 8); fog 180/1100 (stronger haze); clouds
+  emissive 0.45; cockpit branch calls scene.cockpit.draw().
+- aircraft.js: old buildCockpitMesh + discData removed (replaced by
+  cockpit.js); buildNoseMesh untouched.
+Defects found by viewing the shots and fixed in the same pass:
+- v1 water glitter was giant white blobs across the lake (normal amplitude
+  0.35, frequency 0.35, spec power 42, intensity 1.6) — retuned to amp
+  0.12, freq ~0.9, power 90, intensity 0.8: now fine sparkles on the sun
+  path only.
+- v1 sun-glow disc was a huge flat moon (R 150) — shrunk to R 85.
+- v1 ellipsoid clouds read grey (visible faces point away from the sun) —
+  emissive 0.45 keeps them bright white.
+- v1 yoke hub cube (grey, at 0,0.8) blocked the attitude gauge — removed,
+  yoke lowered (bar y 0.58); MFDs moved in to x ±0.86 (right MFD was cut).
+Verification (commands + outputs):
+- Smoke (tools/smoke.mjs): SMOKE PASS — 0 console/page errors, canvas
+  distinct 156, variance 2417, calls 13, tris 28,344, context loss +
+  restore OK.
+- Shots (tools/shoot.mjs): 4 shots 1280x720 JPEG q80, 0 errors, calls 14,
+  tris 28,356 (cockpit 28 calls, 27,742 tris) — 1-gate 77,152 B; 2-dock
+  ~64,000 B; 3-landing ~55,000 B; 4-cockpit 80,472 B (all ≤256 KiB).
+  Viewed each: cockpit reads as real instruments (SPD needle at 173,
+  ALT at 17, RPM ~2300, attitude horizon + ladder visible, heading card
+  N/30/E, MFD digits SPD/ALT/GATE 3/6/FUEL 78% legible, ring big and clear
+  through the left windscreen); gate shot: glitter is fine sparkles on
+  the sun path, clouds bright white blobs, sun a small halo; landing
+  shot: mountains varied, wet-sand shoreline visible, lane clear.
+  Known nits (kept, not worth another cycle before the deadline): the
+  left (radar) MFD sits off-frame left in the cockpit shot; the toast
+  covers the bottom of the attitude gauge; the sun glow is still a flat
+  disc (no alpha falloff without blending) at R 85.
+- Determinism (shoot --second + PIL diff): pixel diff 0.000% on all 4.
+- Autopilot sanity (tools/autopilot.mjs, exit 0 = won): WON — gates 6/6,
+  pickup, landed (air false), fuel 64.9, timer 161.5 left, frames 4709,
+  latency 8 ms.
+- main.ts two runs (MAKEFUN_OUTPUT_DIR=/tmp/out1, /tmp/out2): dossier
+  sha256 b14cec6d710c6a4c71b9d35d1a30554eb411fb7d7d652ab5e28eb661e8e96f2c
+  both times (byte-identical). Game 14 files / 96,291 bytes, dossier
+  466,210 bytes. (Hash changed from 1e1d951f… because code + screenshots
+  changed, as expected.)

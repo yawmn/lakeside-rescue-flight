@@ -57,6 +57,7 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
 
   const proj = mat4Perspective((62 * Math.PI) / 180, width / height, 0.5, 4000);
   gl.uniformMatrix4fv(r.uProj, false, new Float32Array(proj));
+  gl.uniform1f(r.uTime, t); // sim time: drives water glitter, MFD sweep (frozen in shots)
 
   const fx = Math.sin(w.heading), fz = -Math.cos(w.heading);
   const up = [0, 1, 0];
@@ -90,13 +91,15 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
   let sunM = mat4Translate(sunPos[0], sunPos[1], sunPos[2]);
   sunM = mat4Mul(sunM, mat4RotateY(Math.atan2(eye[0] - sunPos[0], eye[2] - sunPos[2])));
   drawMesh(r, scene.sun, sunM, 1.0);
-  // Clouds drift slowly with world time (frozen in shot mode).
+  // Clouds drift slowly with world time (frozen in shot mode). Emissive
+  // 0.45 keeps the rounded volumes bright white — their visible faces point
+  // away from the sun, so lambert alone leaves them grey.
   const cloudM = mat4Translate(((t * 1.5) % 240) - 120, 0, 0);
-  drawMesh(r, scene.clouds, cloudM, 0.15);
-  gl.uniform1f(r.uFogNear, 220); gl.uniform1f(r.uFogFar, 1300);
+  drawMesh(r, scene.clouds, cloudM, 0.45);
+  gl.uniform1f(r.uFogNear, 180); gl.uniform1f(r.uFogFar, 1100); // stronger haze: far peaks fade into the dawn sky
 
   drawMesh(r, scene.terrain, ident, 0);
-  drawMesh(r, scene.water, ident, 0);
+  drawMesh(r, scene.water, ident, 0, 0, { glitter: 1 }); // sun glitter on the lake
   drawMesh(r, scene.lane, ident, 0.12);
   drawMesh(r, scene.buoys, ident, 0.1);
   drawMesh(r, scene.gates, ident, 0.35);
@@ -130,10 +133,8 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
     drawMesh(r, scene.prop, pm, 0, 0.25);
     // Nose + spinner: the cowling over the panel.
     drawMesh(r, scene.nose, planeModel(w, t), 0, 0.55);
-    // Interior: emissive 0.4 lifts the cream gauge faces and lit screens
-    // (their normals face away from the sun, so lambert alone leaves them
-    // at 0.55x); the dark panel stays dark.
-    drawMesh(r, scene.cockpit, planeModel(w, t), 0.4, 0);
+    // Interior: live gauges + MFDs (cockpit.js draws its own meshes).
+    scene.cockpit.draw(r, w, t, planeModel(w, t));
   } else {
     drawMesh(r, scene.plane, planeModel(w, t), 0, 0.55);
     // Spinning prop.
@@ -159,6 +160,23 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
       let sm = mat4Translate(px, py, pz);
       sm = mat4Mul(sm, mat4Scale(s, s * 0.7, s));
       drawMesh(r, scene.spray, sm, 0);
+    }
+  }
+  // Wake trail: a fading V of flattened white foam behind the floats while
+  // the plane moves on the water. Deterministic (sin wobble from sim time).
+  if (w.onWater && w.speed > 8) {
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) / n;
+      const back = 4 + k * 22;
+      const spread = 1.2 + k * 4.5;
+      for (const sgn of [-1, 1]) {
+        const px = w.pos[0] - fx * back + Math.cos(w.heading) * sgn * spread + Math.sin(t * 2 + i) * 0.3;
+        const pz = w.pos[2] - fz * back - Math.sin(w.heading) * sgn * spread;
+        let wm = mat4Translate(px, 0.3, pz);
+        wm = mat4Mul(wm, mat4Scale(2.2 + k * 2.0, 0.12, 3.2));
+        drawMesh(r, scene.spray, wm, 0.25, 0, { alpha: 0.4 * (1 - k) + 0.06 });
+      }
     }
   }
   return { calls: r.calls, tris: r.tris };
