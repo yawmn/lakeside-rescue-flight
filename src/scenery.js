@@ -19,7 +19,7 @@ function terrainColour(h, x, z) {
 }
 
 export function buildTerrainMesh(r) {
-  const N = 90, x0 = -720, x1 = 720, z0 = -1450, z1 = 820;
+  const N = 120, x0 = -720, x1 = 720, z0 = -1450, z1 = 820; // BUGFIX 28 Nov: N 90 -> 120 — the coarse grid deviated up to 6.6 m from terrainHeight, so the plane could look inside a slope while the collision said it was clear.
   const positions = [], colours = [], normals = [], indices = [];
   const H = [];
   for (let j = 0; j <= N; j++) {
@@ -339,9 +339,11 @@ export function buildTreeMesh(r) {
 
 export function buildLaneMesh(r) {
   // Translucent-looking pale lane strip on the water (drawn as a flat quad).
+  // BUGFIX 28 Nov: the old near-white cream read as a giant pale slab from
+  // the low chase camera; softened to pale aqua so the water still reads.
   const faces = [];
   const V = (x, z, c) => [x, 0.35, z, c[0], c[1], c[2]];
-  const c = [0.98, 0.95, 0.75];
+  const c = [0.62, 0.82, 0.8];
   faces.push({
     normal: [0, 1, 0],
     verts: [V(-LANE.halfW, LANE.zMin, c), V(LANE.halfW, LANE.zMin, c), V(LANE.halfW, LANE.zMax, c), V(-LANE.halfW, LANE.zMax, c)],

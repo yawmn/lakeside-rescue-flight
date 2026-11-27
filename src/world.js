@@ -183,9 +183,12 @@ export function stepWorld(w, dt, input) {
   }
 
   // Terrain collision (mountains / island / shore). The lake floor is at
-  // height 0, so only real terrain (height > 2) can be hit.
+  // height 0, so only real terrain (height > 2) can be hit. Margin +4 (was
+  // +1.2): the visual mesh still deviates up to ~3.8 m from this function
+  // even at N=120, so the plane must crash just BEFORE visual contact,
+  // never after passing through the slope. BUGFIX 28 Nov.
   const ground = terrainHeight(w.pos[0], w.pos[2]);
-  if (ground > 2 && w.pos[1] < ground + 1.2) {
+  if (ground > 2 && w.pos[1] < ground + 4) {
     w.hull = 0; w.phase = 'crashed'; w.endReason = 'HIT TERRAIN';
     pushEvent(w, 'crash', 'Hit terrain at ' + Math.round(w.pos[1]) + ' m');
     return;
