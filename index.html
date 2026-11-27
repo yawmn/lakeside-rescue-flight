@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lakeside Rescue — alpine seaplane rescue</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #9db8d6; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #game { display: block; width: 100vw; height: 100vh; }
+  .pill { background: rgba(10, 22, 38, 0.72); color: #fff; border-radius: 10px; padding: 8px 12px; }
+  #hud-topleft { position: fixed; left: 14px; top: 12px; display: flex; gap: 10px; z-index: 5; }
+  .gauge { text-align: center; min-width: 86px; }
+  .gauge .num { font-size: 30px; font-weight: 800; line-height: 1; }
+  .gauge .lbl { font-size: 11px; letter-spacing: 2px; opacity: 0.8; }
+  #hud-objective { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; font-size: 17px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; }
+  #hud-topright { position: fixed; right: 14px; top: 12px; z-index: 5; font-size: 14px; line-height: 1.5; min-width: 170px; }
+  .bar { height: 9px; background: rgba(255,255,255,0.25); border-radius: 5px; overflow: hidden; margin: 2px 0 6px; }
+  .bar > div { height: 100%; background: #ffb020; }
+  #hud-hull { background: #37d67a; }
+  #hud-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 5; font-size: 19px; font-weight: 700; color: #fff; background: rgba(10,22,38,0.72); padding: 8px 16px; border-radius: 10px; transition: opacity 0.4s; opacity: 0; white-space: nowrap; }
+  #hud-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; font-size: 13px; color: #fff; background: rgba(10,22,38,0.6); padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; background: rgba(8, 20, 36, 0.45); color: #fff; text-align: center; }
+  .overlay h1 { font-size: 54px; margin: 0 0 8px; letter-spacing: 2px; text-shadow: 0 3px 14px rgba(0,0,0,0.5); }
+  .overlay p { font-size: 18px; max-width: 560px; margin: 6px 0; line-height: 1.5; }
+  .overlay button { margin-top: 18px; font-size: 20px; font-weight: 700; padding: 12px 34px; border: none; border-radius: 12px; background: #e8392f; color: #fff; cursor: pointer; }
+  .overlay button:hover { background: #f0503f; }
+  .overlay .sub { font-size: 14px; opacity: 0.9; }
+  #fatal { position: fixed; left: 0; top: 0; color: red; z-index: 20; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="fatal"></div>
+<div id="hud-topleft">
+  <div class="pill gauge"><div class="num" id="hud-spd">0</div><div class="lbl">SPD km/h</div></div>
+  <div class="pill gauge"><div class="num" id="hud-alt">0</div><div class="lbl">ALT m</div></div>
+  <div class="pill gauge"><div class="num" id="hud-hdg">000°</div><div class="lbl">HDG</div></div>
+</div>
+<div class="pill" id="hud-objective">PRESS ENTER TO FLY</div>
+<div class="pill" id="hud-topright">
+  <div><span id="hud-score">SCORE 0</span> &nbsp;·&nbsp; <span id="hud-gates">GATES 0/6</span></div>
+  <div>TIME <span id="hud-timer">240s</span></div>
+  <div>FUEL</div><div class="bar"><div id="hud-fuel" style="width:100%"></div></div>
+  <div>HULL</div><div class="bar"><div id="hud-hull" style="width:100%"></div></div>
+</div>
+<div id="hud-toast"></div>
+<div id="hud-hint">Shift/E throttle · W/S pitch · A/D bank · C camera · P pause · M mute · R restart</div>
+<div class="overlay" id="overlay-title">
+  <h1>LAKESIDE RESCUE</h1>
+  <p>A survivor is stranded at the far dock of an alpine lake. Fly the seaplane
+  through 6 buoy gates, pick them up, and land gently back in the marked lane —
+  before fuel or time runs out.</p>
+  <button id="btn-start">FLY THE RESCUE</button>
+  <p class="sub">Shift/E throttle up · Ctrl/Q down · W/S pitch · A/D bank to turn · C camera · P pause · M mute</p>
+</div>
+<div class="overlay" id="overlay-end" style="display:none">
+  <h1 id="end-title">RESCUED!</h1>
+  <p id="end-score">Score 0</p>
+  <p id="end-reason"></p>
+  <button id="btn-retry">FLY AGAIN (R)</button>
+  <p class="sub"><button id="btn-start2" style="background:#33506e">Back to title</button></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
