@@ -42,7 +42,8 @@ async function setKey(key, down) {
 const t0 = Date.now();
 let firstGateAt = null, pickupAt = null, lastGates = 0, softlockWindows = 0, lastProgressAt = Date.now();
 let frames0 = 0, result = null, lastLogAt = 0, lastDistAt = Date.now(), anchorX = 0, anchorZ = 380;
-while (Date.now() - t0 < 260000) {
+const BUDGET_MS = parseInt(process.env.AP_BUDGET_MS || '260000', 10); // raised for slow software rendering (SwiftShader) after terrain N=120
+while (Date.now() - t0 < BUDGET_MS) {
   const w = await page.evaluate(() => {
     const s = window.__world;
     return { phase: s.phase, x: s.pos[0], y: s.pos[1], z: s.pos[2], heading: s.heading, speed: s.speed, throttle: s.throttle, gates: s.gatesPassed, picked: s.pickedUp, score: s.score, fuel: s.fuel, timer: s.timer, air: s.airborne, frames: s.frames, latencyMs: s.latencyMs };

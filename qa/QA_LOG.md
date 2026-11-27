@@ -556,3 +556,109 @@ Verification (commands + outputs):
   FOV punch + lag/tilt, HUD VSI + compass tape. P3 DEFERRED per plan:
   mission variety, weather/wind, full touch controls, shadow mapping,
   title screen, Three.js migration, paid APIs.
+
+### Kit check on re-bundle at new HEAD (28 Nov ~01:10 WIB)
+- Bundle: /tmp/lakeside-bundle-v5.tar.gz, 3,786,466 bytes, sha256
+  d162e19b538840a6048e2cf9d0fea1fba2df78f55635a9170c31c31585c62c17.
+  Manifest: repo commit 8a01e7b, 26 sessions. Bundle flags: --mcp none
+  --provider meta --model muse-spark-1.3 --effort default. Kit NOT
+  re-downloaded (level 50 vs site 60 note unchanged; per task instruction).
+- Check: `node <kit>/cli/makefun.mjs check --repo . --worktree
+  --transcripts /tmp/lakeside-bundle-v5.tar.gz --json` => ok: FALSE,
+  failed: [thinking_priced] ONLY. Authorship 91.4% (3435/3757; 42 copied,
+  0 pasted). Cause is the KNOWN L-09 lag, not the game: 0 usage rows
+  attached to the bundle's 26 sessions — the bundle warning says the rows
+  attach after the turn ends, and the parent re-runs the SELECT +
+  re-bundles before submit. Do NOT rebuild the game for it. (Same failure
+  mode as the v2/v3/v4 bundles at this stage of their turns.)
+- Submission-phase checks (repo_public, repo_owner,
+  repo_created_after_open, commit_in_repo, duplicate_snapshot) run only
+  at submit, not failures here.
+- NO SUBMISSION made. Fallback HEAD ae54b5a untouched in history
+  (this work is a commit on top, 8a01e7b; no force-push, no rewrite).
+- This appendix is uncommitted in the working tree on purpose — committing
+  it would change HEAD and stale the bundle again; the pre-submit
+  re-bundle picks it up.
+
+### Kit check v6 — thinking_priced FIXED by parent re-bundle (28 Nov ~01:00 WIB)
+- Cause of the v5 failure found by inspecting /tmp/lakeside-bundle-v5.tar.gz:
+  its manifest lists usage: None on every session — the v5 bundle was built
+  WITHOUT --muse-usage. The existing muse-usage.jsonl (32 rows, agent
+  313d9eae) was stale but valid.
+- Fix (parent, no game change): re-bundled at the same HEAD 8a01e7b with
+  --muse-usage muse-usage.jsonl --mcp none --provider meta --model
+  muse-spark-1.3 --effort default. Bundle /tmp/lakeside-bundle-v6.tar.gz,
+  3,844,527 bytes, sha256
+  db6233ce58a190b902d9b8e0d12d1e7c4af6d2743b0e47c67add59147ec96597.
+  muse_usage in the bundle output: rows 32, attached 28, before_build 0,
+  outside_kept 4, no_session 0.
+- Check: `node <kit>/cli/makefun.mjs check --repo . --worktree
+  --transcripts /tmp/lakeside-bundle-v6.tar.gz --json` => ok: TRUE,
+  failed: []. Authorship 91.4% (3457/3779; 42 copied, 0 pasted).
+  thinking_priced + thinking_revised PASS. Submission-phase checks
+  (commit_in_repo, duplicate_snapshot) are intake checks that run only at
+  submit, not failures here. Kit level 50 vs site 60 note unchanged; kit
+  NOT re-downloaded (user decision still pending).
+- Status: READY TO SUBMIT pending the user's go + kit decision.
+  NO SUBMISSION made.
+
+### BUGFIX round — user-found bugs, fixed + verified by live play (28 Nov 01:20–01:45 WIB)
+User played the gh-pages test build and reported: (1) cockpit camera bugs
+on takeoff, (2) white boxes while taxiing on water, (3) plane through
+mountains. Parent reproduced all three with a live Playwright probe
+(tools/probe2.mjs, probe3.mjs) and fixed them. NO submission yet; user
+chose "fix bugs first" over an immediate realistic rebuild.
+
+- BUG 1 — cockpit black on takeoff: CONFIRMED by screenshot (uniform dark
+  grey at pitch 0.38, alt 13–68 m). Cause: the cockpit camera only yawed
+  with heading; the panel (drawn with planeModel incl. pitch/roll) swung
+  up into the camera. Fix (render.js): eye + look direction + up all
+  rotate with the plane (Ry(-h).Rz(-roll).Rx(pitch), same order as
+  planeModel); framing identical in level flight. Verified: cockpit shots
+  at t+2/4/6/8 s of takeoff show sky, clouds, sun, live gauges, attitude
+  indicator, MFD — no black frame.
+- BUG 2 — white boxes on water: CONFIRMED by screenshot (taxi fills the
+  screen with pale boxes). Cause: buildSprayMesh was a literal white BOX
+  (aircraft.js), used for spray + wake + splash. Fix: lathe-sphere soft
+  puff (R 0.8), spray scale (0.3+k*0.55)*spray, height 0.3+k*1.0,
+  alpha 0.65; lane strip colour cream [0.98,0.95,0.75] -> pale aqua
+  [0.62,0.82,0.8]. Verified: taxi shows small round foam puffs behind
+  the floats, water + aqua lane read correctly. First attempt puffs were
+  still too big (giant cotton balls); shrunk and re-verified (probe3).
+- BUG 3 — mountains: measured, not guessed. Terrain mesh (N=90 grid,
+  16x25 m) deviated from terrainHeight by mean 0.73 m, max 6.64 m
+  (tools/mtn-dev.mjs, 20k samples) — the eye saw the plane inside a
+  slope while the collision function said it was clear. Fix: terrain
+  N 90 -> 120 (max dev 3.83 m, 0 samples >4 m) + collision margin
+  +1.2 -> +4.0 m (world.js), so the plane crashes just BEFORE visual
+  contact. Verified: low eastbound flight crashed "Hit terrain at 2 m"
+  at the slope foot (alt 1.7 m), CRASHED screen shown, no pass-through.
+  Cost: render tris 28,880 -> ~41,000 (budget 60k), still inside.
+- BUG 4 (found by parent) — mobile HUD overlapped at 390 px (gauges +
+  objective + stats collided; hint bar clipped). Fix (index.html):
+  @media (max-width:640px) shrinks gauges, moves objective below the top
+  row. Verified: 390x844 title + play screenshots, no overlap, hint wraps.
+- BUG 5 (found by parent) — favicon 404 console error. Fix: inline
+  <link rel="icon" href="data:,">. Verified: 0 console errors, 0 failed
+  requests across desktop + mobile probes.
+- FLY button: earlier Playwright click timeout was a harness quirk, NOT a
+  game bug — el.click() and real mouse click both start the game
+  (phase flying); mobile tap also starts it (probe3).
+- Smoke after fixes: PASS (0 errors, canvas varied, context loss/restore
+  OK, tris 40,992).
+- Dossier shots re-taken post-fix (shoot.mjs 01:38-01:39 WIB): 1-gate,
+  2-dock, 3-landing, 4-cockpit all 0 errors, visually checked — cockpit
+  shot intact (panel + gauges + ring ahead), landing shot shows the aqua
+  lane. (MFD right edge slightly clipped in the cockpit shot — pre-existing
+  framing, panel wider than viewport; not a regression.)
+- Autopilot run 13 (first attempt, 260 s wall budget): 6/6 gates, pickup,
+  score 800, fuel 73.7, timer 180.5 — but phase still "flying": the bot
+  was mid-flight home when the 260 s wall budget expired. Root cause is
+  test-harness speed, NOT the game: SwiftShader sim runs at ~0.23x real
+  time after the terrain tris increase (59.5 game-seconds in 262 wall-s).
+  Re-run in progress with AP_BUDGET_MS=600000 (autopilot.mjs now reads the
+  env var, default 260000). A win is still required before any submit.
+- Autopilot run 13b (600 s budget): WON — phase won, 6/6 gates, pickup,
+  score 1573, fuel 65.1, timer 161.6, latency 1 ms, 0 errors, 0 softlocks.
+  Mission fully playable after the bugfixes. (Run 13a's 260 s timeout was
+  a harness wall-clock limit under SwiftShader, not a game failure.)

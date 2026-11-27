@@ -26,7 +26,25 @@
   .overlay button:hover { background: #f0503f; }
   .overlay .sub { font-size: 14px; opacity: 0.9; }
   #fatal { position: fixed; left: 0; top: 0; color: red; z-index: 20; }
+  /* BUGFIX 28 Nov: at phone widths the three top HUD groups collided
+     (gauges + objective + stats all at top:12px) and the hint bar clipped.
+     Shrink the gauges, move the objective below the top row. */
+  @media (max-width: 640px) {
+    #hud-topleft { left: 8px; top: 8px; gap: 6px; }
+    .gauge { min-width: 56px; }
+    .gauge .num { font-size: 20px; }
+    .gauge .lbl { font-size: 9px; letter-spacing: 1px; }
+    .pill { padding: 6px 8px; }
+    #hud-objective { top: 64px; font-size: 11px; }
+    #hud-topright { right: 8px; top: 8px; font-size: 11px; min-width: 110px; line-height: 1.4; }
+    #hud-hint { font-size: 11px; max-width: 94vw; white-space: normal; text-align: center; bottom: 10px; }
+    #hud-toast { bottom: 70px; font-size: 15px; }
+    .overlay h1 { font-size: 34px; }
+    .overlay p { font-size: 15px; padding: 0 16px; }
+    .overlay button { font-size: 17px; padding: 10px 24px; }
+  }
 </style>
+<link rel="icon" href="data:,"><!-- no favicon file: avoids a 404 console error -->
 </head>
 <body>
 <canvas id="game"></canvas>

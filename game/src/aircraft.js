@@ -308,9 +308,16 @@ export function buildPropMesh(r) {
 }
 
 export function buildSprayMesh(r) {
-  // One small white puff; drawn many times with different model matrices.
-  const faces = box(0, 0, 0, 1.6, 1.0, 1.6, [0.97, 0.98, 1.0]);
-  return makeMesh(r, meshFromFaces(faces));
+  // Soft round puff (lathe sphere, radius 0.8 — same size as the old box).
+  // BUGFIX 28 Nov: the old mesh was a literal white BOX, so the wake and
+  // spray rendered as white boxes piling up on the water while taxiing.
+  // A sphere reads as foam/spray from every angle, flat or upright.
+  const R = 0.8, rings = 7, stations = [];
+  for (let i = 0; i <= rings; i++) {
+    const a = (i / rings) * Math.PI; // 0..PI: pole -> equator -> pole
+    stations.push({ z: -R * Math.cos(a), rx: R * Math.sin(a), ry: R * Math.sin(a) });
+  }
+  return makeMesh(r, latheData(stations, 12, [0.97, 0.98, 1.0]));
 }
 
 export function buildNoseMesh(r) {

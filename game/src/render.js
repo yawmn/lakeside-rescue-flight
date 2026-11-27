@@ -64,7 +64,7 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
   gl.uniform1f(r.uTime, t); // sim time: drives water glitter, MFD sweep (frozen in shots)
 
   const fx = Math.sin(w.heading), fz = -Math.cos(w.heading);
-  const up = [0, 1, 0];
+  let up = [0, 1, 0];
   let eye, center;
   const shakeAmp = w.airborne ? 0.12 : 0;
   const shx = Math.sin(t * 27) * shakeAmp, shy = Math.sin(t * 23 + 1.3) * shakeAmp;
@@ -75,8 +75,25 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
     // (both gauge rows read) and high enough that the cowling top (~2.7 deg
     // down) never hides the ring ahead (~2 deg down). Looking forward over
     // the panel. (First version used eye 1.12: only gauge rims peeked.)
-    eye = [w.pos[0] + fx * 0.5 + shx, w.pos[1] + 1.02 + shy, w.pos[2] + fz * 0.5];
-    center = [w.pos[0] + fx * 60, w.pos[1] + 0.4 + w.pitch * 30, w.pos[2] + fz * 60];
+    // BUGFIX 28 Nov: the eye + look direction + up MUST all rotate with the
+    // plane (same order as planeModel: Ry(-h) . Rz(-roll) . Rx(pitch)).
+    // The old code only yawed them, so on takeoff the panel (which DOES
+    // pitch with the plane) swung up into the camera and the cockpit went
+    // black. In level flight this framing is identical to the old one.
+    const p = w.pitch, rl = w.roll, h = w.heading;
+    const cp = Math.cos(p), sp = Math.sin(p), cr = Math.cos(rl), sr = Math.sin(rl);
+    const ch = Math.cos(h), sh = Math.sin(h);
+    // Eye offset: local (0, 1.02, -0.5) through Rx(p) -> Rz(-rl) -> Ry(-h).
+    const ey1 = 1.02 * cp + 0.5 * sp, ez1 = 1.02 * sp - 0.5 * cp;
+    const ex2 = ey1 * sr, ey2 = ey1 * cr;
+    eye = [w.pos[0] + ex2 * ch - ez1 * sh + shx, w.pos[1] + ey2 + shy, w.pos[2] + ex2 * sh + ez1 * ch];
+    // Forward: local (0, 0, -1) through the same rotation.
+    const fwx = sp * sr * ch + cp * sh, fwy = sp * cr, fwz = sp * sr * sh - cp * ch;
+    // Up: local (0, 1, 0) through the same rotation (horizon banks with the
+    // plane, as a real pilot's head does).
+    up = [cp * sr * ch - sp * sh, cp * cr, cp * sr * sh + sp * ch];
+    // Look 60 m ahead, 0.62 m below the eye line (the old framing's panel strip).
+    center = [eye[0] + fwx * 60 - up[0] * 0.62, eye[1] + fwy * 60 - up[1] * 0.62, eye[2] + fwz * 60 - up[2] * 0.62];
   } else {
     // Chase: big plane in frame, low over the lake.
     eye = [w.pos[0] - fx * 13 + shx, w.pos[1] + 4.6 + shy, w.pos[2] - fz * 13];
@@ -160,11 +177,11 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
       const side = Math.sin(i * 2.399 + t * 3) * (1.2 + k * 1.8);
       const px = w.pos[0] - fx * back + Math.cos(w.heading) * side;
       const pz = w.pos[2] - fz * back - Math.sin(w.heading) * side;
-      const py = 0.5 + k * 1.6 + Math.sin(t * 4 + i) * 0.25;
-      const s = (0.5 + k * 1.0) * w.spray;
+      const py = 0.3 + k * 1.0 + Math.sin(t * 4 + i) * 0.2;
+      const s = (0.3 + k * 0.55) * w.spray;
       let sm = mat4Translate(px, py, pz);
       sm = mat4Mul(sm, mat4Scale(s, s * 0.7, s));
-      drawMesh(r, scene.spray, sm, 0);
+      drawMesh(r, scene.spray, sm, 0, 0, { alpha: 0.65 });
     }
   }
   // Wake trail: a fading V of flattened white foam behind the floats while
