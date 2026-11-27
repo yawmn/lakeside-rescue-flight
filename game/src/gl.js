@@ -7,23 +7,29 @@ export function createGL(canvas, antialias = true) {
   const vs = `
     attribute vec3 aPos; attribute vec3 aCol; attribute vec3 aNor;
     uniform mat4 uProj; uniform mat4 uView; uniform mat4 uModel;
-    varying vec3 vCol; varying vec3 vNor; varying float vDepth;
+    varying vec3 vCol; varying vec3 vNor; varying float vDepth; varying vec3 vWorld;
     void main(){
       vec4 wp = uModel * vec4(aPos, 1.0);
       vec4 vp = uView * wp;
       vDepth = -vp.z;
+      vWorld = wp.xyz;
       vCol = aCol; vNor = mat3(uModel) * aNor;
       gl_Position = uProj * vp;
     }`;
   const fs = `
     precision mediump float;
-    varying vec3 vCol; varying vec3 vNor; varying float vDepth;
+    varying vec3 vCol; varying vec3 vNor; varying float vDepth; varying vec3 vWorld;
     uniform vec3 uSunDir; uniform vec3 uFogCol; uniform float uFogNear; uniform float uFogFar;
-    uniform float uEmissive;
+    uniform float uEmissive; uniform vec3 uCamPos; uniform float uSpec;
     void main(){
       vec3 n = normalize(vNor);
       float diff = max(dot(n, normalize(uSunDir)), 0.0);
       vec3 col = vCol * (0.55 + 0.45 * diff) + vCol * uEmissive;
+      // Blinn-Phong highlight: painted metal, not flat plastic.
+      vec3 vdir = normalize(uCamPos - vWorld);
+      vec3 halfv = normalize(normalize(uSunDir) + vdir);
+      float spec = pow(max(dot(n, halfv), 0.0), 24.0) * uSpec;
+      col += vec3(1.0, 0.96, 0.88) * spec;
       float f = clamp((vDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
       gl_FragColor = vec4(mix(col, uFogCol, f), 1.0);
     }`;
@@ -47,6 +53,7 @@ export function createGL(canvas, antialias = true) {
     uProj: loc('uProj'), uView: loc('uView'), uModel: loc('uModel'),
     uSunDir: loc('uSunDir'), uFogCol: loc('uFogCol'),
     uFogNear: loc('uFogNear'), uFogFar: loc('uFogFar'), uEmissive: loc('uEmissive'),
+    uCamPos: loc('uCamPos'), uSpec: loc('uSpec'),
     calls: 0, tris: 0,
   };
 }
@@ -108,10 +115,11 @@ export function box(cx, cy, cz, sx, sy, sz, col) {
   ];
 }
 
-export function drawMesh(r, mesh, model, emissive = 0) {
+export function drawMesh(r, mesh, model, emissive = 0, spec = 0) {
   const gl = r.gl;
   gl.uniformMatrix4fv(r.uModel, false, new Float32Array(model));
   gl.uniform1f(r.uEmissive, emissive);
+  gl.uniform1f(r.uSpec, spec);
   gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pos);
   gl.enableVertexAttribArray(r.aPos);
   gl.vertexAttribPointer(r.aPos, 3, gl.FLOAT, false, 0, 0);

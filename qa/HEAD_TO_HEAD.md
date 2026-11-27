@@ -58,3 +58,42 @@ Arctic night, lit twin-prop, ATC dialogue, narrative medevac mission.
   lose/tie on depth and instrument richness. The entry is competitive, not
   dominant. (Per skill §10: a win claim without played entries is FALLBACK —
   this comparison is screenshot-based, so no win is claimed.)
+
+## Opponent C — COMET PULSE 64 @swift-badger-43-2796 (added 27 Nov 23:37 WIB)
+War-jet space sim, "BINARY SUNS ASTEROID CANYON", submitted 27 Nov 23:32
+(fresh, targeting the final). Silver-gold-teal delta jet DL-9 NOVA DELTA,
+callsign HALLEY-1. Inspected from its entry page (browser, 4 screenshots).
+- Shot 1 (chase): jet ~40% of frame, afterburners, lava-cracked asteroids,
+  binary suns + lens flare. Dense readable HUD: compass, LOCK SPECTRE-7,
+  503 KTS, 449 ALT FT, hull 96%, AIM-9X 8/8, flares 16/16, fuel 74%,
+  PTS 1850, radar 5.5 KM. No ring, no runway.
+- Shot 2 (cockpit): canopy frame + dashboard ~40% of frame, 3 lit MFDs
+  (TAC RADAR, ADI/horizon, ENG/FUEL/SYS), big explosion covering centre HUD.
+  PTS 2150. No ring/runway; target SPECTRE-7 "APPROACH".
+- Shot 3 (chase, landing approach): jet ~55% of frame, deck "BAY 07" with
+  chevron centreline, teal edges, green lights — the only runway-like
+  element in the set. 148 KTS, PTS 0, fuel 42%. No ring.
+- Shot 4 (title screen): jet ~85% of frame diagonal, poster-clean, controls
+  listed, "LAUNCH SORTIE [SPACE]". HUD dimmed behind overlay. No ring/runway.
+- Criterion 1: THEY WIN on spectacle + instrument density; WE WIN on the
+  rubric's literal ask — a ring or runway ahead in the action shots, plus a
+  named objective. They have no ring anywhere and one shot is a title screen.
+- Criterion 2: THEY WIN on combat texture (lock-on, missiles, flares);
+  WE WIN on loop clarity — their only visible objective is one locked target
+  + points, no mission list; ours is gates → pickup → landing, bot-proven.
+- Criterion 3: TIE on controls (both keyboard/mouse, chase + cockpit).
+  WE WIN on landing readability (daylight marked lane vs dark deck);
+  THEY WIN on cockpit immersion (MFDs).
+- Criterion 4: THEY WIN on drama (binary suns + lava asteroids is the most
+  spectacular single image in the field so far); WE WIN on thumbnail
+  readability (daylight red-on-turquoise vs dark nebula) and on originality
+  risk — binary suns is a Star Wars signature, which criterion 4 can punish.
+- Criterion 5: unknown — their repo is private to the entrant; authored
+  coverage 99.8% (2056/2060 lines) per the entry page.
+- First 30 seconds: THEY open on a title screen (no flying yet);
+  WE open with the plane already moving on the water toward gate 1.
+- Honest summary: the strongest-looking opponent so far, and the war theme
+  itself works — but theme alone does not carry: no rings, a title-screen
+  shot, and no stated mission objective are real gaps against the judge's
+  first criterion. We beat them on ring/runway read + loop clarity; they
+  beat us on spectacle + instrument richness.

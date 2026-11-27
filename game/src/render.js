@@ -65,6 +65,7 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
   }
   const view = mat4LookAt(eye, center, up);
   gl.uniformMatrix4fv(r.uView, false, new Float32Array(view));
+  gl.uniform3f(r.uCamPos, eye[0], eye[1], eye[2]);
 
   const ident = mat4Identity();
   // Sky dome: far fog so its gradient survives.
@@ -103,22 +104,25 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
   // read at the frame bottom and the spinning prop ahead; a dashboard box
   // was tried and read as a floating black slab (removed, see QA log).
   if (camera === 'cockpit') {
+    // Prop disc, scaled down: the pilot-seat camera sits ~4 m from the prop,
+    // so a full-size disc fills the frame. Half scale reads as a blur ring.
     let pm = planeModel(w, t);
     pm = mat4Mul(pm, mat4Translate(0, 0, -3.7));
     pm = mat4Mul(pm, mat4RotateZ(t * (6 + w.throttle * 30)));
+    pm = mat4Mul(pm, mat4Scale(0.45, 0.45, 1));
     pm = mat4Mul(pm, mat4Translate(0, 0, 3.7));
-    drawMesh(r, scene.prop, pm, 0);
+    drawMesh(r, scene.prop, pm, 0, 0.25);
     // Nose + floats: draw the plane clipped by drawing only its front
     // section via a second model shifted so the tail sits behind the camera.
-    drawMesh(r, scene.plane, planeModel(w, t), 0);
+    drawMesh(r, scene.plane, planeModel(w, t), 0, 0.55);
   } else {
-    drawMesh(r, scene.plane, planeModel(w, t), 0);
+    drawMesh(r, scene.plane, planeModel(w, t), 0, 0.55);
     // Spinning prop.
     let pm = planeModel(w, t);
     pm = mat4Mul(pm, mat4Translate(0, 0, -3.7));
     pm = mat4Mul(pm, mat4RotateZ(t * (6 + w.throttle * 30)));
     pm = mat4Mul(pm, mat4Translate(0, 0, 3.7));
-    drawMesh(r, scene.prop, pm, 0);
+    drawMesh(r, scene.prop, pm, 0, 0.25);
   }
 
   // Water spray puffs behind the floats — only while on the water (taxi /

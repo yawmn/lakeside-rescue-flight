@@ -1,0 +1,5 @@
+Autopilot sanity run 10 (render polish, 27 Nov 23:52 WIB):
+- exit code 0 => phase 'won' (tool exits 0 only on won)
+- gates 6/6, picked true, score 1423, fuel 65.0, timer 161.3 left, air false (landed)
+- frames 4724, in-page latency 5 ms
+- Sim untouched (world.js not modified); win proves render wiring intact.

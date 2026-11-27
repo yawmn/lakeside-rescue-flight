@@ -69,3 +69,14 @@ headless physics (gentle landing scores, hard arrival crashes) → profiling on 
   170 s (turn radius ~119 m >> gate size); run 1 also failed to land. The
   game must be hittable at speed for a human too. Heading is now wrapped to
   [−PI, PI] in the sim.
+- 2026-11-27 23:42 WIB — OUT: hero plane built from flat-shaded boxes/prisms
+  (boxy fuselage, flat glass slab, flat blade-cross prop, lambert-only
+  shading). IN: shaped seaplane — lathed fuselage with smooth normals
+  (rounded nose, slimmer tail), tinted glass canopy bubble, tapered wings
+  with dihedral + panel lines + nav lights, sleek lathed floats with
+  diagonal struts, spinning blurred prop disc + spinner cone, Blinn-Phong
+  specular in the shader. REASON: user critique 23:40 WIB — "Kurang
+  realistis model 3d terlalu jadul". Render-only change (aircraft.js,
+  render.js, gl.js); sim, HUD, controls, loop untouched. User order 23:42
+  WIB: graphics + 3D model are the #1 priority in every game build (other
+  components still pass, never dropped for visuals).

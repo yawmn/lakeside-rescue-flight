@@ -247,3 +247,41 @@ the SwiftShader number.
 ## NO SUBMISSION
 Nothing was submitted. No `makefun submit` was run. Basalt Horizon entry (01a21677)
 untouched. Awaiting the user's go.
+
+## RENDER POLISH — hero plane rebuild (27 Nov 23:41–23:52 WIB)
+User critique 23:40 WIB: "Kurang realistis model 3d terlalu jadul".
+User order 23:42 WIB: graphics + 3D model are the #1 priority in every game
+build (other components still pass, never dropped for visuals).
+Scope: render only — aircraft.js, render.js, gl.js. world.js / HUD /
+controls / gates / timers untouched; sim behaves identically.
+Change (BRIEF.md swap recorded): boxy fuselage -> lathed fuselage with
+smooth normals (rounded nose, slimmer tail); flat glass slab -> tinted
+glass canopy bubble; flat wings -> tapered wings with dihedral, panel
+lines, red/green nav lights; box floats -> sleek lathed floats with
+diagonal struts; blade-cross prop -> spinning blurred disc (R 1.55) +
+spinner cone; Blinn-Phong specular in the shader (uCamPos + uSpec).
+Fixes during the polish (both found by viewing the shots, not by a test):
+- v1 prop disc R 3.3 filled the cockpit frame entirely and read as a
+  giant balloon in the cover shot. Fixed: R 1.55, streaks 0.3–1.45.
+- v1 cockpit: full-size disc blocked the view. Fixed: cockpit view draws
+  the prop at 0.45 scale; canopy lightened ([0.2,0.36,0.48]) and lowered.
+Verification (commands + outputs):
+- Smoke (tools/smoke.mjs, 23:44 WIB): SMOKE PASS — 0 console/page errors,
+  canvas distinct=117, variance=2099, calls=13, tris=22,934, context
+  loss + restore OK.
+- Shots (tools/shoot.mjs, 23:46 WIB): 4 shots 1280x720 JPEG q80, 0 errors,
+  calls=14, tris=22,946 — 1-gate 55,042 B; 2-dock 47,245 B; 3-landing
+  53,927 B; 4-cockpit 52,871 B (all ≤256 KiB). Viewed each: plane reads
+  as a built seaplane at thumbnail size in all 4; cover + cockpit clean
+  (nose + red cowling + small prop blur, no floating-slab artefacts).
+- Determinism (shoot --second + PIL diff, 23:47 WIB): pixel diff 0.000%
+  on all 4.
+- Autopilot sanity (tools/autopilot.mjs, 23:52 WIB): exit 0 = phase 'won'
+  (tool exits 0 only on won) — gates 6/6, picked true, score 1423,
+  fuel 65.0, timer 161.3 left, landed, frames 4724, latency 5 ms.
+  Full log: qa/autopilot-run10-polish.log.
+- main.ts two runs: dossier sha256
+  a4a10710459fd2e8d3ba6d0afa332373e8a6c4c8b6ed8418e017c762bd7b1f10
+  both times (byte-identical). Game 13 files / 66,793 bytes, dossier
+  348,832 bytes. (Hash changed from f5b1df32… because screenshots +
+  aircraft code changed, as expected.)
