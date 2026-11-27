@@ -1,0 +1,7 @@
+REBUILD DARI NOL — bounty Make.fun "Make the best flight game", slug best-flight-game-20261126-0057. Build-only: JANGAN submit, tunggu perintah user. Laporkan hasil di obrolan ini (repo + commit + screenshot + QA log + tabel gate), lalu tunggu go.
+
+Judul kerja: "LAKESIDE RESCUE" — seaplane rescue di danau alpen saat fajar. Core loop SATU saja: lewati 6 buoy gate → pickup di floating dock → balik + water landing mulus di marked lane sebelum timer/fuel habis. Kontrol keyboard + mouse, skema Basalt. Tech: vanilla JS + raw WebGL dari NOL (file baru, JANGAN copy file Basalt), no build step, no network, sim/render split, seeded RNG, test hooks window.__world + window.__shotReady, WebAudio prosedural + mute.
+
+Workspace BARU, repo BARU: yawmn/lakeside-rescue-flight. main.ts ditulis ulang dari nol, 2 edit terpisah. Screenshots: 4 real renders via ?shot=<scene>&seed=1 (cover = mid-action terendah di atas danau lewat buoy gate). QA ladder §6 berurutan. Head-to-head vs ≥2 entry feed (CALDERA WIND + Walrus Arctic Medivac). Gate 14 cek §9: semua PASS, tanpa skor.
+
+Verifikasi rounds Basalt lewat CLI: R2 #9.936 vs #4.234 — laporkan mana yang benar.
