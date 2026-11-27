@@ -35,7 +35,7 @@ for (const [file, shot] of SHOTS) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`${base}/index.html?shot=${shot}&seed=1`, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__shotReady, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__shotReady, null, { timeout: 60000 }); // SwiftShader ~4 FPS: 60 frames can take >15 s (cockpit shot hit the old 15 s cap at 27 Nov 00:00 WIB with zero errors)
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(outDir, file + '.jpg'), type: 'jpeg', quality: 80 });
   const stats = await page.evaluate(() => ({ calls: window.__renderStats.calls, tris: window.__renderStats.tris }));

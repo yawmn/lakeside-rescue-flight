@@ -22,6 +22,8 @@ export function createScene(r, builders) {
     lane: builders.lane(r),
     plane: builders.plane(r),
     prop: builders.prop(r),
+    cockpit: builders.cockpit(r),
+    nose: builders.nose(r),
     spray: builders.spray(r),
     beacon: builders.beacon(r),
   };
@@ -30,9 +32,16 @@ export function createScene(r, builders) {
 function planeModel(w, t) {
   const shake = w.airborne ? Math.sin(t * 31) * 0.02 * clamp(w.speed / 50, 0, 1) : 0;
   let m = mat4Translate(w.pos[0], w.pos[1] + shake, w.pos[2]);
-  m = mat4Mul(m, mat4RotateY(w.heading));
+  // Orientation signs (measured 28 Nov 00:07 WIB, v2 cockpit shot): the
+  // camera/sim forward is (sin h, -cos h) and W = nose up, so the nose
+  // (-Z local) needs Ry(-h) and Rx(+pitch). The old Ry(+h)/Rx(-pitch)
+  // mirrored the mesh: it crabbed 2*heading off the travel direction
+  // (invisible at heading ~0, but it shifted the whole interior ~10% of
+  // frame width left in the cockpit shot at heading 0.08). Roll sign was
+  // already correct (Rz(-roll): right wing down on a right bank).
+  m = mat4Mul(m, mat4RotateY(-w.heading));
   m = mat4Mul(m, mat4RotateZ(-w.roll));
-  m = mat4Mul(m, mat4RotateX(-w.pitch));
+  m = mat4Mul(m, mat4RotateX(w.pitch));
   return m;
 }
 
@@ -55,8 +64,13 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
   const shakeAmp = w.airborne ? 0.12 : 0;
   const shx = Math.sin(t * 27) * shakeAmp, shy = Math.sin(t * 23 + 1.3) * shakeAmp;
   if (camera === 'cockpit') {
-    // Pilot's seat: just above the wing, looking forward over the nose.
-    eye = [w.pos[0] + fx * 0.5 + shx, w.pos[1] + 1.85 + shy, w.pos[2] + fz * 0.5];
+    // True interior: pilot's head INSIDE the aircraft at local (0, 1.02,
+    // -0.5) — inside the canopy bubble (top ~1.08 at z -0.5, frame top bar
+    // at 1.5), low enough that the panel's visible strip starts at y ~0.54
+    // (both gauge rows read) and high enough that the cowling top (~2.7 deg
+    // down) never hides the ring ahead (~2 deg down). Looking forward over
+    // the panel. (First version used eye 1.12: only gauge rims peeked.)
+    eye = [w.pos[0] + fx * 0.5 + shx, w.pos[1] + 1.02 + shy, w.pos[2] + fz * 0.5];
     center = [w.pos[0] + fx * 60, w.pos[1] + 0.4 + w.pitch * 30, w.pos[2] + fz * 60];
   } else {
     // Chase: big plane in frame, low over the lake.
@@ -99,22 +113,27 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
     drawMesh(r, scene.beacon, bm, 0.8);
   }
 
-  // Hero plane. In cockpit view the airframe is NOT drawn whole — the
-  // pilot-seat camera sits above the wing, so the nose wedge and floats
-  // read at the frame bottom and the spinning prop ahead; a dashboard box
-  // was tried and read as a floating black slab (removed, see QA log).
+  // Hero plane. In cockpit view the exterior airframe is NOT drawn whole —
+  // the camera sits inside it, so the fuselage/canopy would clip through
+  // the view. Only the nose/cowling ahead (over the panel) + the prop disc
+  // + the interior cockpit (panel, gauges, screens, frame, yoke) are drawn.
   if (camera === 'cockpit') {
-    // Prop disc, scaled down: the pilot-seat camera sits ~4 m from the prop,
-    // so a full-size disc fills the frame. Half scale reads as a blur ring.
+    // Prop disc, scaled 0.75: at 0.45 the disc hid entirely behind the
+    // cowling from the low interior eye, at 0.6 only a 3% sliver showed;
+    // at 0.75 its top arc reads as a spinning blur over the cowling.
+    // (Chase view keeps full scale.)
     let pm = planeModel(w, t);
     pm = mat4Mul(pm, mat4Translate(0, 0, -3.7));
     pm = mat4Mul(pm, mat4RotateZ(t * (6 + w.throttle * 30)));
-    pm = mat4Mul(pm, mat4Scale(0.45, 0.45, 1));
+    pm = mat4Mul(pm, mat4Scale(0.75, 0.75, 1));
     pm = mat4Mul(pm, mat4Translate(0, 0, 3.7));
     drawMesh(r, scene.prop, pm, 0, 0.25);
-    // Nose + floats: draw the plane clipped by drawing only its front
-    // section via a second model shifted so the tail sits behind the camera.
-    drawMesh(r, scene.plane, planeModel(w, t), 0, 0.55);
+    // Nose + spinner: the cowling over the panel.
+    drawMesh(r, scene.nose, planeModel(w, t), 0, 0.55);
+    // Interior: emissive 0.4 lifts the cream gauge faces and lit screens
+    // (their normals face away from the sun, so lambert alone leaves them
+    // at 0.55x); the dark panel stays dark.
+    drawMesh(r, scene.cockpit, planeModel(w, t), 0.4, 0);
   } else {
     drawMesh(r, scene.plane, planeModel(w, t), 0, 0.55);
     // Spinning prop.

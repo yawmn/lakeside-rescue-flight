@@ -285,3 +285,80 @@ Verification (commands + outputs):
   both times (byte-identical). Game 13 files / 66,793 bytes, dossier
   348,832 bytes. (Hash changed from f5b1df32… because screenshots +
   aircraft code changed, as expected.)
+
+### Kit check on re-bundle at new HEAD (27 Nov 23:57 WIB)
+- Bundle: /tmp/lakeside-bundle-v2.tar.gz, 2,897,675 bytes, sha256
+  ecdaf7e6f361620fe7737ebbd63823fa25d4b76201d8e7619977bd6eaa169555.
+  Manifest: repo commit ccf9a8e30c72b17d14befd9c7e4941cd0269309d,
+  dirty False; 22 sessions (21 + this polish session d268df30,
+  collected repo-reference).
+- Check: `makefun check --repo . --worktree --transcripts
+  /tmp/lakeside-bundle-v2.tar.gz --json` => ok: true, failed: [].
+  Authorship 91.1% (2207/2421 counted lines; 11 copied, 0 pasted).
+  thinking_priced + thinking_revised PASS. Usage-row warning as
+  expected (L-09): 0 rows on 16 of 22 sessions incl. this polish
+  session — rows attach after the turn ends; the parent re-runs the
+  SELECT + re-bundles before submit if it wants them attached.
+  Kit level note (50 vs site 60) unchanged; kit NOT re-downloaded
+  per task instruction.
+- Submission-phase checks (repo_public, repo_owner,
+  repo_created_after_open, commit_in_repo, duplicate_snapshot) run
+  only at submit, not failures here.
+- NO SUBMISSION made. Fallback HEAD c9b7a9d untouched in history
+  (polish is a commit on top, ccf9a8e; no force-push, no rewrite).
+
+## TRUE INTERIOR COCKPIT — camera inside the plane (27 Nov 23:56–00:20 WIB)
+User order 23:55 WIB: "camera cockpit nya harus dalam pesawat". Shot 4 was
+a chase view of the nose from behind; it is now a first-person cockpit.
+Scope: render + camera only — aircraft.js, render.js, main.js wiring.
+world.js untouched; sim behaves identically.
+Change (BRIEF.md swap recorded): pilot eye at local (0, 1.02, -0.5) inside
+the canopy bubble; dark panel (6 round gauges, cream faces + red needles,
+fixed angles; 2 lit screens teal/amber), glareshield, canopy frame
+(A-pillars, top bar at y 1.5, thin 0.07 centre mullion), yoke at bottom
+centre; red cowling + prop blur over the panel; exterior airframe NOT drawn
+in this view (nose mesh only, z -3.7..-1.6). C still cycles chase/cockpit,
+chase still default; shots 1–3 framing unchanged.
+Iterations (all found by VIEWING the shots, not by a test):
+- v1: eye 1.12, gauges y 0.62/0.30, top bar 1.35 — panel filled the frame,
+  only gauge rims peeked at the bottom edge; windscreen band too narrow.
+- v2: eye 1.02, gauges y 0.72/0.55, top bar 1.5 — gauges read, windscreen
+  taller, BUT the whole interior sat ~10% of frame width left: centre
+  mullion measured at 34.9% of frame width (PIL scan) instead of 50%.
+  Root cause (measured): planeModel yaw/pitch signs were mirrored —
+  Ry(+h)/Rx(-pitch) made the mesh crab 2*heading off the travel direction
+  (invisible at heading ~0, 9.2 deg at heading 0.08) and pitch nose-down on
+  climb. Fixed to Ry(-h)/Rx(+pitch); roll sign was already correct.
+  After the fix the mullion measures 46.6% (remainder is the shot's
+  -0.05 roll banking the cockpit against the level camera — realistic).
+- v3: prop disc 0.45 -> 0.6 -> 0.75 in the cockpit view (at 0.45 it hid
+  entirely behind the cowling from the low eye; at 0.75 its top arc reads
+  as a spinning blur dome over the cowling). Disc colour darkened
+  [0.85,0.87,0.91] -> [0.66,0.69,0.73] so it reads against the dawn sky.
+  Note: the disc dome partly covers the small distant ring (gate 3); the
+  big ring (gate 2) stays fully clear.
+- tools/shoot.mjs: __shotReady timeout 15 s -> 60 s. The cockpit shot took
+  ~15 s for 60 frames on SwiftShader (~4 FPS) and hit the old cap with
+  zero errors — a tool limit, not a game failure.
+Verification (commands + outputs):
+- Smoke (tools/smoke.mjs, 00:16 WIB): SMOKE PASS — 0 console/page errors,
+  canvas distinct=116, variance=2118, calls=13, tris=22,934, context
+  loss + restore OK.
+- Shots (tools/shoot.mjs, 00:17 WIB): 4 shots 1280x720 JPEG q80, 0 errors,
+  calls=14, tris=22,946 (cockpit 15 calls, 22,232 tris) — 1-gate 55,147 B;
+  2-dock 46,908 B; 3-landing 53,570 B; 4-cockpit 58,552 B (all ≤256 KiB).
+  Viewed each: cockpit reads as an interior (panel + gauges + frame +
+  yoke + cowling + prop blur, big ring clear through the left windscreen,
+  small ring at right-centre); shots 1–3 framing unchanged, plane now
+  points straight at the ring/dock/lane (yaw fix).
+- Determinism (shoot --second + PIL diff, 00:17 WIB): pixel diff 0.000%
+  on all 4.
+- Autopilot sanity (tools/autopilot.mjs, 00:20 WIB): exit 0 = phase 'won'
+  — gates 6/6, picked true, score 1573, fuel 65.0, timer 161.7 left,
+  landed, frames 4700, latency 9 ms.
+  Full log: qa/autopilot-run11-cockpit.log.
+- main.ts two runs (MAKEFUN_OUTPUT_DIR=/tmp/out1, /tmp/out2): dossier
+  sha256 1e1d951ffbf215f1ab03e4418bb01215ea6e2527f5a9501ea1bba500f23e2f5d
+  both times (byte-identical). Game 13 files / 73,671 bytes, dossier
+  362,637 bytes. (Hash changed from a4a10710… because screenshots +
+  aircraft/render code changed, as expected.)

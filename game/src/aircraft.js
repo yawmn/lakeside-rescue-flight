@@ -13,7 +13,7 @@ const DARK = [0.16, 0.16, 0.19];
 const GLASS = [0.2, 0.36, 0.48];
 const NAV_RED = [1.0, 0.12, 0.1];
 const NAV_GREEN = [0.1, 0.95, 0.25];
-const DISC = [0.85, 0.87, 0.91];
+const DISC = [0.66, 0.69, 0.73];
 const STREAK = [0.52, 0.55, 0.6];
 
 // ---- mesh helpers -------------------------------------------------------
@@ -311,4 +311,120 @@ export function buildSprayMesh(r) {
   // One small white puff; drawn many times with different model matrices.
   const faces = box(0, 0, 0, 1.6, 1.0, 1.6, [0.97, 0.98, 1.0]);
   return makeMesh(r, meshFromFaces(faces));
+}
+
+// ---- cockpit interior -----------------------------------------------------
+// True first-person cockpit (user order 27 Nov 23:55 WIB: "camera cockpit
+// harus dalam pesawat"). Plane-local coordinates (forward = -Z, up = +Y),
+// drawn with planeModel() so the panel banks with the plane. The pilot eye
+// sits at local (0, 1.02, -0.5) — see render.js cockpit camera. The panel
+// top (y 0.85 at z -1.3) sits ~13 deg below the eye, so it fills the bottom
+// ~40% of the frame; the cowling top (y 0.95 at z -2.0) sits ~2.7 deg down,
+// so the ring ahead stays visible above the cowling and panel.
+const PANEL = [0.13, 0.13, 0.16];
+const PANEL_DARK = [0.09, 0.09, 0.11];
+const FACE = [0.93, 0.9, 0.82];
+const NEEDLE = [0.7, 0.1, 0.1];
+const SCREEN_TEAL = [0.1, 0.85, 0.65];
+const SCREEN_AMBER = [0.95, 0.7, 0.15];
+const SCREEN_LINE = [0.9, 0.95, 0.95];
+
+// Flat disc facing +Z (toward the pilot). No face culling in this renderer,
+// so a single winding is enough.
+function discData(cx, cy, cz, r, color, seg = 20) {
+  const positions = [], colours = [], normals = [], indices = [];
+  positions.push(cx, cy, cz);
+  colours.push(color[0], color[1], color[2]);
+  normals.push(0, 0, 1);
+  for (let i = 0; i <= seg; i++) {
+    const a = (i / seg) * Math.PI * 2;
+    positions.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cz);
+    colours.push(color[0], color[1], color[2]);
+    normals.push(0, 0, 1);
+  }
+  for (let i = 1; i <= seg; i++) indices.push(0, i, i + 1);
+  return { positions, colours, normals, indices };
+}
+
+export function buildCockpitMesh(r) {
+  const parts = [];
+  const faces = [];
+  // Instrument panel slab (dark) + glareshield lip on top.
+  faces.push(...box(0, 0.42, -1.32, 2.1, 0.85, 0.08, PANEL));
+  faces.push(...box(0, 0.88, -1.4, 2.1, 0.09, 0.28, PANEL_DARK));
+  // Yoke: column + handle bar at bottom centre, in front of the panel.
+  faces.push(...box(0, 0.55, -1.12, 0.09, 0.5, 0.09, PANEL_DARK));
+  faces.push(...box(0, 0.8, -1.14, 0.64, 0.08, 0.08, PANEL_DARK));
+  // Two small lit screens at the panel's top corners (same row as the
+  // top gauges, so they stay in frame).
+  faces.push(...box(-0.9, 0.72, -1.24, 0.26, 0.18, 0.02, SCREEN_TEAL));
+  faces.push(...box(0.9, 0.72, -1.24, 0.26, 0.18, 0.02, SCREEN_AMBER));
+  faces.push(...box(-0.9, 0.76, -1.225, 0.18, 0.025, 0.01, SCREEN_LINE));
+  faces.push(...box(0.9, 0.68, -1.225, 0.18, 0.025, 0.01, SCREEN_LINE));
+  // Canopy frame: A-pillars slanting in from the panel corners, top
+  // crossbar, thin centre mullion (0.07 wide — never hides the ring).
+  // Top bar at y 1.5 (first version 1.35 squeezed the windscreen band).
+  faces.push(...beamFaces([-1.02, 0.85, -1.38], [-0.78, 1.5, -1.52], 0.09, PANEL_DARK));
+  faces.push(...beamFaces([1.02, 0.85, -1.38], [0.78, 1.5, -1.52], 0.09, PANEL_DARK));
+  faces.push(...beamFaces([-0.78, 1.5, -1.52], [0.78, 1.5, -1.52], 0.09, PANEL_DARK));
+  faces.push(...beamFaces([0, 0.86, -1.42], [0, 1.5, -1.5], 0.07, PANEL_DARK));
+  parts.push(meshFromFaces(faces));
+  // Two rows of 3 gauges + 2 lit screens. Only the top row is fully in
+  // frame (the panel plane's visible strip starts at y ~0.54 from this
+  // eye); the bottom row's tops peek at the frame bottom, like a real
+  // panel extending below the shot — the first version put both rows at
+  // y 0.62/0.30 and only gauge rims peeked. Needles fixed, deterministic.
+  const angles = [35, 120, 210, 80, 165, 300]; // degrees, row-major
+  const gaugeFaces = [];
+  let gi = 0;
+  for (const gy of [0.72, 0.55]) {
+    for (const gx of [-0.6, 0, 0.6]) {
+      parts.push(discData(gx, gy, -1.245, 0.13, PANEL_DARK));
+      parts.push(discData(gx, gy, -1.235, 0.11, FACE));
+      const th = (angles[gi] * Math.PI) / 180;
+      const dx = Math.cos(th), dy = Math.sin(th);
+      const px = -dy, py = dx;
+      const v = (sx, sy) => [gx + sx, gy + sy, -1.225, NEEDLE[0], NEEDLE[1], NEEDLE[2]];
+      gaugeFaces.push({ normal: [0, 0, 1], verts: [
+        v(-dx * 0.025 + px * 0.012, -dy * 0.025 + py * 0.012),
+        v(dx * 0.09 + px * 0.012, dy * 0.09 + py * 0.012),
+        v(dx * 0.09 - px * 0.012, dy * 0.09 - py * 0.012),
+        v(-dx * 0.025 - px * 0.012, -dy * 0.025 - py * 0.012)] });
+      parts.push(discData(gx, gy, -1.22, 0.025, PANEL_DARK));
+      gi++;
+    }
+  }
+  parts.push(meshFromFaces(gaugeFaces));
+  return makeMesh(r, mergeData(parts));
+}
+
+export function buildNoseMesh(r) {
+  // Front fuselage section only (z -3.7 .. -1.6): the cowling the pilot sees
+  // over the panel. The rest of the airframe is NOT drawn in the cockpit
+  // view — it would clip through the camera. White cheatline + spinner cone
+  // included so the nose reads as the same plane.
+  const parts = [];
+  parts.push(latheData([
+    { z: -3.7, rx: 0.08, ry: 0.08 },
+    { z: -3.4, rx: 0.55, ry: 0.62 },
+    { z: -2.8, rx: 0.85, ry: 0.88 },
+    { z: -2.0, rx: 0.98, ry: 0.95 },
+    { z: -1.6, rx: 0.99, ry: 0.95 },
+  ], 20, RED));
+  const stripeFaces = [];
+  const V = (x, y, z, c) => [x, y, z, c[0], c[1], c[2]];
+  for (const sgn of [-1, 1]) {
+    const r0 = radiusAt(FUSE, -2.6, 'rx') + 0.02, r1 = radiusAt(FUSE, -1.5, 'rx') + 0.02;
+    stripeFaces.push({ normal: [sgn, 0, 0], verts: [
+      V(sgn * r0, 0.28, -2.6, WHITE), V(sgn * r1, 0.28, -1.5, WHITE),
+      V(sgn * r1, 0.62, -1.5, WHITE), V(sgn * r0, 0.62, -2.6, WHITE)] });
+  }
+  parts.push(meshFromFaces(stripeFaces));
+  parts.push(latheData([
+    { z: -3.98, rx: 0.03, ry: 0.03 },
+    { z: -3.8, rx: 0.28, ry: 0.28 },
+    { z: -3.55, rx: 0.4, ry: 0.4 },
+    { z: -3.4, rx: 0.38, ry: 0.38 },
+  ], 14, RED));
+  return makeMesh(r, mergeData(parts));
 }

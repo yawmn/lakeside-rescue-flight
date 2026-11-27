@@ -1,0 +1,40 @@
+t=0s mode=gate pos=(0,0.0,379) hdg=0.00 spd=6.3 thr=0.35 air=false dist=199 fuel=100 timer=240
+t=10s mode=gate pos=(0,13.4,266) hdg=0.00 spd=29.7 thr=0.42 air=true dist=86 fuel=98 timer=236
+t=21s mode=gate pos=(-24,14.8,126) hdg=-0.05 spd=36.2 thr=0.63 air=true dist=131 fuel=96 timer=231
+t=31s mode=gate pos=(-52,15.2,-10) hdg=0.47 spd=33.7 thr=0.49 air=true dist=209 fuel=95 timer=227
+t=42s mode=gate pos=(44,19.7,-141) hdg=0.46 spd=34.2 thr=0.42 air=true dist=47 fuel=93 timer=222
+t=52s mode=gate pos=(70,17.5,-278) hdg=-1.05 spd=37.5 thr=0.42 air=true dist=179 fuel=91 timer=218
+t=62s mode=gate pos=(-29,19.9,-406) hdg=-0.99 spd=35.9 thr=0.84 air=true dist=260 fuel=89 timer=213
+t=73s mode=gate pos=(5,15.7,-562) hdg=0.90 spd=37.1 thr=0.49 air=true dist=104 fuel=86 timer=208
+t=83s mode=gate pos=(76,14.2,-696) hdg=-0.31 spd=35.8 thr=0.56 air=true dist=171 fuel=84 timer=203
+t=93s mode=dock pos=(0,9.0,-850) hdg=-0.63 spd=36.6 thr=0.70 air=true dist=130 fuel=82 timer=198
+t=103s mode=lane pos=(30,19.2,-989) hdg=1.31 spd=39.8 thr=0.84 air=true dist=1370 fuel=80 timer=193
+t=114s mode=lane pos=(91,32.0,-819) hdg=3.08 spd=50.3 thr=0.93 air=true dist=1202 fuel=78 timer=188
+t=124s mode=lane pos=(63,25.3,-626) hdg=-3.06 spd=50.4 thr=0.86 air=true dist=1008 fuel=76 timer=184
+t=134s mode=lane pos=(58,27.5,-398) hdg=2.78 spd=51.9 thr=0.79 air=true dist=780 fuel=73 timer=180
+t=144s mode=lane pos=(53,31.0,-164) hdg=3.02 spd=50.8 thr=0.72 air=true dist=547 fuel=71 timer=175
+t=155s mode=lane pos=(28,16.0,62) hdg=-3.06 spd=33.8 thr=0.44 air=true dist=319 fuel=68 timer=170
+t=165s mode=lane pos=(22,16.5,216) hdg=-3.13 spd=31.8 thr=0.51 air=true dist=165 fuel=66 timer=165
+{
+ "elapsedSec": 172.4,
+ "firstGateAt": 15.712,
+ "pickupAt": 100.106,
+ "softlockWindows": 0,
+ "errors": [],
+ "framesAdvanced": 4700,
+ "phase": "won",
+ "x": 5.091398734071734,
+ "y": 0,
+ "z": 315.80897350359226,
+ "heading": 3.122497424786894,
+ "speed": 14.128367512257501,
+ "throttle": 0.23000000000000032,
+ "gates": 6,
+ "picked": true,
+ "score": 1573,
+ "fuel": 65.04758333333129,
+ "timer": 161.66666666660433,
+ "air": false,
+ "frames": 4700,
+ "latencyMs": 9
+}

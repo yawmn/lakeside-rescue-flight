@@ -80,3 +80,18 @@ headless physics (gentle landing scores, hard arrival crashes) → profiling on 
   render.js, gl.js); sim, HUD, controls, loop untouched. User order 23:42
   WIB: graphics + 3D model are the #1 priority in every game build (other
   components still pass, never dropped for visuals).
+- 2026-11-27 23:56 WIB — OUT: "cockpit" camera above the wing looking over
+  the nose (shot 4 read as a chase view of the nose from behind). IN: true
+  first-person interior cockpit — pilot's head inside the canopy at local
+  (0, 1.02, -0.5); dark panel with 6 round gauges (cream faces, red
+  needles) + 2 lit screens, glareshield, canopy frame (A-pillars, top bar,
+  thin centre mullion), yoke at bottom centre, red cowling + prop blur over
+  the panel; exterior airframe NOT drawn in this view. Shot 4 is now the
+  interior view; shots 1–3 framing unchanged; C still cycles chase/cockpit,
+  chase still default. REASON: user order 23:55 WIB — "camera cockpit nya
+  harus dalam pesawat". Render + camera only (aircraft.js, render.js,
+  main.js wiring); world.js untouched. Also fixed in the same change: the
+  mesh yaw/pitch signs in planeModel were mirrored (Ry(+h)/Rx(-pitch) made
+  the mesh crab 2*heading off the travel direction and pitch nose-down on
+  climb) — now Ry(-h)/Rx(+pitch); measured from the v2 cockpit shot where
+  the centre mullion sat at 35% of frame width instead of 50%.
