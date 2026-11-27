@@ -1,0 +1,36 @@
+t=0s mode=gate pos=(0,0.0,379) hdg=0.00 spd=6.3 thr=0.35 air=false dist=199 fuel=100 timer=240
+t=11s mode=gate pos=(0,12.9,215) hdg=0.00 spd=31.8 thr=0.42 air=true dist=35 fuel=98 timer=234
+t=21s mode=gate pos=(-45,14.8,29) hdg=0.21 spd=34.5 thr=0.49 air=true dist=33 fuel=95 timer=228
+t=31s mode=gate pos=(39,17.4,-144) hdg=1.01 spd=29.5 thr=0.28 air=true dist=48 fuel=93 timer=222
+t=41s mode=gate pos=(4,22.2,-342) hdg=-0.55 spd=31.6 thr=0.42 air=true dist=90 fuel=90 timer=216
+t=52s mode=gate pos=(-20,9.3,-527) hdg=0.70 spd=36.3 thr=0.56 air=true dist=147 fuel=87 timer=209
+t=62s mode=gate pos=(48,8.7,-738) hdg=-0.75 spd=37.9 thr=0.84 air=true dist=122 fuel=84 timer=202
+t=73s mode=dock pos=(-8,3.9,-937) hdg=0.27 spd=27.8 thr=0.35 air=true dist=44 fuel=82 timer=195
+t=83s mode=lane pos=(-98,23.4,-906) hdg=2.99 spd=50.5 thr=0.93 air=true dist=1289 fuel=78 timer=189
+t=94s mode=lane pos=(-88,29.6,-605) hdg=-2.90 spd=50.7 thr=1.00 air=true dist=989 fuel=75 timer=182
+t=104s mode=lane pos=(-75,22.6,-307) hdg=-2.88 spd=49.5 thr=0.93 air=true dist=691 fuel=71 timer=176
+t=115s mode=lane pos=(-21,16.1,2) hdg=3.06 spd=49.6 thr=0.79 air=true dist=379 fuel=68 timer=169
+t=125s mode=lane pos=(-12,10.7,225) hdg=2.88 spd=29.5 thr=0.45 air=true dist=156 fuel=65 timer=163
+{
+ "elapsedSec": 132.4,
+ "firstGateAt": 11.454,
+ "pickupAt": 73.661,
+ "softlockWindows": 0,
+ "errors": [],
+ "framesAdvanced": 4901,
+ "phase": "won",
+ "x": -6.322243599264577,
+ "y": 0,
+ "z": 337.8009698270734,
+ "heading": 3.030891319740765,
+ "speed": 13.143645635492689,
+ "throttle": 0.2416200000000044,
+ "gates": 6,
+ "picked": true,
+ "score": 1567,
+ "fuel": 63.769479673331595,
+ "timer": 158.31666666660166,
+ "air": false,
+ "frames": 4901,
+ "latencyMs": 1
+}

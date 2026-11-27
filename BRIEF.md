@@ -1,0 +1,71 @@
+# BRIEF — LAKESIDE RESCUE (frozen 2026-11-27 ~18:40 WIB)
+
+Bounty: Make the best flight game, slug best-flight-game-20261126-0057, $500 total / 50 paid.
+Deadline final Sat 28 Nov 2026 07:57 WIB. R3 27 Nov 19:57 WIB will be missed; target final only.
+Old entry fallback (untouched): Basalt Horizon, submission 01a21677, R2 #9936/13,681 score 547774 (CLI-verified; browser #4234 was a misread). R1 #2181/6258.
+
+## Player promise
+Within 30 seconds you are flying low over a turquoise alpine lake at dawn, racing through
+the first glowing buoy gate, with a survivor waiting at a wooden dock — clear where and why.
+
+## Core-loop contract
+- Verb: fly a red-white seaplane low over the lake (throttle + pitch + bank).
+- Objective: pass 6 buoy gates in order → pick up the survivor at the floating dock → return
+  and make a smooth water landing in the marked lane.
+- Pressure: 240 s timer + fuel that drains with throttle; mountains and hard water punish.
+- Reward: time score + smooth-landing bonus, gate chimes, spray, HUD updates.
+- Cost/retry: hard water contact or terrain hit costs hull (0 hull = crash, fail); fuel/time out
+  = fail; R restarts instantly, no soft-lock.
+
+## Genre + scope
+3D arcade flight, ONE loop only. Cut list: no second/third mission, no combat, no weather
+system, no multiplayer, no touch controls beyond mouse click-to-start (keyboard is the
+judged input; mouse used for start/restart buttons).
+
+## Controls
+Keyboard: Shift/E throttle up, Ctrl/Q throttle down, W/S or Up/Down pitch, A/D or
+Left/Right bank (banking turns the nose), C chase/cockpit camera, P pause, M mute,
+R restart, Enter/click start. Mouse: click Start / Retry buttons. Input ≤100 ms in-page.
+
+## Win / lose
+Win: land in the lane after pickup, touchdown vertical speed ≥ −4 m/s and speed ≤ 38 m/s
+→ score = gates + pickup + time bonus + smooth bonus. Lose: hull 0, fuel 0, timer 0.
+Both shown on HUD + end screen with score and Retry.
+
+## Tech choice
+Vanilla JS + raw WebGL from scratch, no build step, no network, no library/engine.
+Sim/render split; seeded RNG (mulberry32 + hash noise, no Math.random in gameplay/render);
+fixed timestep 1/60, accumulator clamped 0.1 s; test hooks window.__world, window.__shotReady;
+procedural WebAudio, AudioContext created at boot; deterministic shots ?shot=&seed=1 with
+frozen sim time so composition is reproducible (pixel diff <1%).
+
+## Art direction
+One dawn-alpine palette: peach-blue sky, turquoise lake, white snow peaks, red-white hero
+plane (large in chase frame), wooden dock, lighthouse, pine island, snowy cliffs.
+Water spray on takeoff/landing, buoy glow, cloud streaks for speed feel.
+HUD ≤20–25% viewport: big SPD/ALT/HDG, one-line objective banner, fuel + timer + hull.
+
+## Level plan
+Long lake along Z (z −1100 … +500), corridor |x| < 180. Landmarks in order:
+start lane (z +380) → gate 1–3 down the lake → pine island (z −300) → gate 4–5 →
+lighthouse point (z −800) → gate 6 → floating dock (z −980). Return lane = start lane.
+Gates are sequential, each visible from the previous one. No dead ends.
+
+## Performance budget
+Target 60 FPS on full Chromium (channel chromium; never SwiftShader numbers).
+Budget: ≤ 120 draw calls, ≤ 60k triangles, game/ ≤ 48 MiB, index.html ≤ 1 MiB.
+Measured in QA step 7.
+
+## Test plan
+Smoke → deterministic shots → Playwright autopilot (real keyboard, own sim dt) proving
+start → 6 gates → pickup → landing → score → first-use cold check → visual regression →
+headless physics (gentle landing scores, hard arrival crashes) → profiling on full Chromium.
+
+## Swaps (frozen brief — record here, never silent)
+- 2026-11-27 ~20:15 WIB — OUT: turn rate 0.55, roll max 0.65, gate radius 20 m,
+  hard-water threshold vspeed < −6 / speed > 48. IN: turn rate 0.8, roll max
+  0.85, gate radius 24 m, hard-water threshold vspeed < −8 / speed > 55.
+  REASON: autopilot run 2 telemetry — the bot orbited gate 6 at 51 m/s for
+  170 s (turn radius ~119 m >> gate size); run 1 also failed to land. The
+  game must be hittable at speed for a human too. Heading is now wrapped to
+  [−PI, PI] in the sim.

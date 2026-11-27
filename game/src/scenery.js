@@ -1,0 +1,241 @@
+// scenery.js — builds every static mesh of the alpine lake from the seeded
+// world: terrain, water, sky dome, clouds, sun, buoy gates, dock, lighthouse,
+// pine trees, landing lane. All colours are vertex colours; one palette.
+import { makeMesh, meshFromFaces, box } from './gl.js';
+import { terrainHeight, GATES, DOCK, LANE } from './world.js';
+import { mulberry32, fbm2 } from './rng.js';
+
+function terrainColour(h, x, z) {
+  if (h < 1.5) return [0.76, 0.70, 0.52]; // sand shore
+  if (h < 22) return [0.32, 0.48, 0.28]; // pine green
+  if (h < 48) return [0.45, 0.42, 0.38]; // rock
+  return [0.96, 0.96, 0.98]; // snow
+}
+
+export function buildTerrainMesh(r) {
+  const N = 90, x0 = -720, x1 = 720, z0 = -1450, z1 = 820;
+  const positions = [], colours = [], normals = [], indices = [];
+  const H = [];
+  for (let j = 0; j <= N; j++) {
+    H.push([]);
+    for (let i = 0; i <= N; i++) {
+      const x = x0 + (x1 - x0) * (i / N), z = z0 + (z1 - z0) * (j / N);
+      H[j].push(terrainHeight(x, z));
+    }
+  }
+  for (let j = 0; j <= N; j++) {
+    for (let i = 0; i <= N; i++) {
+      const x = x0 + (x1 - x0) * (i / N), z = z0 + (z1 - z0) * (j / N);
+      const h = H[j][i];
+      positions.push(x, h, z);
+      const c = terrainColour(h, x, z);
+      colours.push(c[0], c[1], c[2]);
+      // Normal from height differences.
+      const hx = H[j][Math.min(N, i + 1)] - H[j][Math.max(0, i - 1)];
+      const hz = H[Math.min(N, j + 1)][i] - H[Math.max(0, j - 1)][i];
+      const sx = (x1 - x0) / N, sz = (z1 - z0) / N;
+      const nx = -hx / sx, nz = -hz / sz;
+      const l = Math.sqrt(nx * nx + 1 + nz * nz);
+      normals.push(nx / l, 1 / l, nz / l);
+    }
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1;
+    indices.push(a, c, b, b, c, d);
+  }
+  return makeMesh(r, { positions, colours, normals, indices });
+}
+
+export function buildWaterMesh(r) {
+  // Big turquoise sheet with a seeded shimmer in vertex colour.
+  const faces = [];
+  const rng = mulberry32(7);
+  const N = 24, x0 = -720, x1 = 720, z0 = -1450, z1 = 820;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const xa = x0 + (x1 - x0) * (i / N), xb = x0 + (x1 - x0) * ((i + 1) / N);
+    const za = z0 + (z1 - z0) * (j / N), zb = z0 + (z1 - z0) * ((j + 1) / N);
+    const s = 0.03 * (rng() - 0.5);
+    const col = [0.10 + s, 0.62 + s, 0.66 + s];
+    const V = (x, z) => [x, 0.15, z, col[0], col[1], col[2]];
+    faces.push({ normal: [0, 1, 0], verts: [V(xa, za), V(xb, za), V(xb, zb), V(xa, zb)] });
+  }
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+export function buildSkyMesh(r) {
+  // Hemisphere dome, peach at the horizon fading to dawn blue overhead.
+  const faces = [];
+  const R = 1500, rings = 5, segs = 20;
+  const top = [0.45, 0.66, 0.90], hor = [0.99, 0.72, 0.52];
+  for (let ri = 0; ri < rings; ri++) {
+    const a0 = (ri / rings) * Math.PI * 0.5, a1 = ((ri + 1) / rings) * Math.PI * 0.5;
+    for (let si = 0; si < segs; si++) {
+      const t0 = (si / segs) * Math.PI * 2, t1 = ((si + 1) / segs) * Math.PI * 2;
+      const pt = (a, t) => {
+        const y = Math.sin(a), rr = Math.cos(a);
+        return [Math.cos(t) * rr * R, y * R * 0.9 + 20, Math.sin(t) * rr * R];
+      };
+      const col = (a) => {
+        // Steep gradient: dawn blue is reached well below the zenith so the
+        // visible sky reads blue, not flat peach.
+        const k = Math.min(1, (a / (Math.PI * 0.5)) * 2.1);
+        return [hor[0] + (top[0] - hor[0]) * k, hor[1] + (top[1] - hor[1]) * k, hor[2] + (top[2] - hor[2]) * k];
+      };
+      const v = (a, t) => { const p = pt(a, t), c = col(a); return [p[0], p[1], p[2], c[0], c[1], c[2]]; };
+      faces.push({ normal: [0, -1, 0], verts: [v(a0, t0), v(a0, t1), v(a1, t1), v(a1, t0)] });
+    }
+  }
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+export function buildSunMesh(r) {
+  // Round sun disc (triangle fan in the XY plane), pale gold.
+  const faces = [];
+  const N = 18, R = 46;
+  const c = [1.0, 0.88, 0.55];
+  for (let i = 0; i < N; i++) {
+    const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+    faces.push({
+      normal: [0, 0, 1],
+      verts: [
+        [0, 0, 0, c[0], c[1], c[2]],
+        [Math.cos(a0) * R, Math.sin(a0) * R, 0, c[0], c[1], c[2]],
+        [Math.cos(a1) * R, Math.sin(a1) * R, 0, c[0], c[1], c[2]],
+      ],
+    });
+  }
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+export function buildCloudMesh(r) {
+  const rng = mulberry32(21);
+  const faces = [];
+  for (let i = 0; i < 16; i++) {
+    const x = -650 + rng() * 1300, y = 110 + rng() * 90, z = -1300 + rng() * 2000;
+    const s = 30 + rng() * 55;
+    faces.push(...box(x, y, z, s, s * 0.22, s * 0.55, [0.99, 0.97, 0.95]));
+    faces.push(...box(x + s * 0.4, y + s * 0.08, z, s * 0.6, s * 0.18, s * 0.4, [0.97, 0.94, 0.92]));
+  }
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+// A glowing ring: a real torus tube (20 segments x 6 sides), gold, facing
+// along Z (the flight direction), so it reads as a ring, not dotted cubes.
+function ringFaces(g) {
+  const faces = [];
+  const R = 13, tube = 1.0, segs = 20, sides = 6;
+  const gold = [1.0, 0.72, 0.15];
+  const pt = (i, j) => {
+    const a = (i / segs) * Math.PI * 2;
+    const b = (j / sides) * Math.PI * 2;
+    const radial = [Math.cos(a), Math.sin(a), 0];
+    const p = [
+      g.x + radial[0] * R + Math.cos(b) * tube * radial[0],
+      g.y + radial[1] * R + Math.cos(b) * tube * radial[1],
+      g.z + Math.sin(b) * tube,
+    ];
+    const n = [Math.cos(b) * radial[0], Math.cos(b) * radial[1], Math.sin(b)];
+    return { p, n };
+  };
+  for (let i = 0; i < segs; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
+      const V = (q) => [q.p[0], q.p[1], q.p[2], gold[0], gold[1], gold[2]];
+      // Flat-ish shading: use the quad's average normal.
+      const n = [
+        (a.n[0] + b.n[0] + c.n[0] + d.n[0]) / 4,
+        (a.n[1] + b.n[1] + c.n[1] + d.n[1]) / 4,
+        (a.n[2] + b.n[2] + c.n[2] + d.n[2]) / 4,
+      ];
+      faces.push({ normal: n, verts: [V(a), V(b), V(c), V(d)] });
+    }
+  }
+  return faces;
+}
+
+export function buildGateMesh(r) {
+  const faces = [];
+  for (const g of GATES) faces.push(...ringFaces(g));
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+export function buildBuoyMesh(r) {
+  const faces = [];
+  for (const g of GATES) {
+    faces.push(...box(g.x - 15, 1.2, g.z, 3, 2.4, 3, [1.0, 0.45, 0.10]));
+    faces.push(...box(g.x + 15, 1.2, g.z, 3, 2.4, 3, [1.0, 0.45, 0.10]));
+  }
+  // Landing-lane marker buoys: orange/white pairs down both lane edges.
+  for (let i = 0; i < 5; i++) {
+    const z = LANE.zMin + 10 + i * ((LANE.zMax - LANE.zMin - 20) / 4);
+    const c = i % 2 === 0 ? [1.0, 0.45, 0.10] : [0.98, 0.98, 0.96];
+    faces.push(...box(-LANE.halfW, 1.0, z, 2.6, 2, 2.6, c));
+    faces.push(...box(LANE.halfW, 1.0, z, 2.6, 2, 2.6, c));
+  }
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+export function buildDockMesh(r) {
+  const faces = [];
+  // Wooden floating dock + hut + survivor figure in a yellow jacket.
+  faces.push(...box(DOCK.x, 0.8, DOCK.z, 26, 1.2, 10, [0.55, 0.38, 0.22]));
+  faces.push(...box(DOCK.x - 8, 3.2, DOCK.z - 2, 7, 4.5, 6, [0.62, 0.44, 0.26]));
+  faces.push(...box(DOCK.x - 8, 6.2, DOCK.z - 2, 8.5, 1.0, 7.5, [0.85, 0.30, 0.25]));
+  faces.push(...box(DOCK.x + 6, 2.2, DOCK.z + 1, 1.6, 2.8, 1.6, [1.0, 0.80, 0.10])); // survivor
+  faces.push(...box(DOCK.x + 6, 4.2, DOCK.z + 1, 1.2, 1.2, 1.2, [0.95, 0.75, 0.60]));
+  // Dock posts.
+  for (const dx of [-12, 0, 12]) faces.push(...box(DOCK.x + dx, 2.0, DOCK.z + 5.5, 1, 3.5, 1, [0.45, 0.30, 0.18]));
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+export function buildLighthouseMesh(r) {
+  const faces = [];
+  const x = 196, z = -800, base = terrainHeight(x, z);
+  faces.push(...box(x, base + 9, z, 12, 18, 12, [0.95, 0.95, 0.94]));
+  faces.push(...box(x, base + 14, z, 12.5, 4, 12.5, [0.85, 0.25, 0.20]));
+  faces.push(...box(x, base + 20, z, 7, 5, 7, [0.25, 0.25, 0.28]));
+  faces.push(...box(x, base + 23.5, z, 8, 1.5, 8, [0.85, 0.25, 0.20]));
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+export function buildTreeMesh(r) {
+  const rng = mulberry32(99);
+  const faces = [];
+  function pine(x, z, s) {
+    const h = terrainHeight(x, z);
+    if (h < 1.5) return;
+    faces.push(...box(x, h + 1.5 * s, z, 0.9 * s, 3 * s, 0.9 * s, [0.40, 0.28, 0.16]));
+    const V = (px, py, pz) => [px, py, pz, 0.16, 0.38, 0.20];
+    const apex = [x, h + 9 * s, z];
+    const b1 = 3.2 * s, y1 = h + 3 * s;
+    faces.push({ normal: [0, 0, 1], verts: [V(x - b1, y1, z + b1), V(x + b1, y1, z + b1), V(apex[0], apex[1], apex[2])] });
+    faces.push({ normal: [0, 0, -1], verts: [V(x + b1, y1, z - b1), V(x - b1, y1, z - b1), V(apex[0], apex[1], apex[2])] });
+    faces.push({ normal: [1, 0, 0], verts: [V(x + b1, y1, z - b1), V(x + b1, y1, z + b1), V(apex[0], apex[1], apex[2])] });
+    faces.push({ normal: [-1, 0, 0], verts: [V(x - b1, y1, z + b1), V(x - b1, y1, z - b1), V(apex[0], apex[1], apex[2])] });
+  }
+  // Pine island cluster.
+  for (let i = 0; i < 14; i++) {
+    const a = rng() * Math.PI * 2, rr = 8 + rng() * 42;
+    pine(-90 + Math.cos(a) * rr, -300 + Math.sin(a) * rr, 0.9 + rng() * 0.7);
+  }
+  // Shore forests on both banks.
+  for (let i = 0; i < 90; i++) {
+    const side = i % 2 === 0 ? 1 : -1;
+    const x = side * (185 + rng() * 160);
+    const z = -1100 + rng() * 1500;
+    pine(x, z, 0.9 + rng() * 1.1);
+  }
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+export function buildLaneMesh(r) {
+  // Translucent-looking pale lane strip on the water (drawn as a flat quad).
+  const faces = [];
+  const V = (x, z, c) => [x, 0.35, z, c[0], c[1], c[2]];
+  const c = [0.98, 0.95, 0.75];
+  faces.push({
+    normal: [0, 1, 0],
+    verts: [V(-LANE.halfW, LANE.zMin, c), V(LANE.halfW, LANE.zMin, c), V(LANE.halfW, LANE.zMax, c), V(-LANE.halfW, LANE.zMax, c)],
+  });
+  return makeMesh(r, meshFromFaces(faces));
+}
