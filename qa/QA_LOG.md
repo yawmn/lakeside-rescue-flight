@@ -135,3 +135,115 @@ Result: PROFILE — budget components PASS, hardware FPS unmeasurable here.
 
 ## Head-to-head (vs feed entries, from their screenshots/descriptions)
 See HEAD_TO_HEAD.md.
+
+## FINAL — 27 Nov 2026 ~21:30 WIB (close-out)
+
+### Autopilot runs 6–9 (all WON)
+- Run 6, ~21:00 WIB: **WON in 133.6 s**, score 1573, first gate ~12 s, pickup ~75 s, 0 errors, latency 1 ms.
+- Run 7, ~21:05 WIB: **WON in 129.4 s**, score 1572, 0 errors, latency 1 ms. softlockWindows=1 — log
+  diagnosis: a near-miss on a gate (best 24–28 m, just outside the 24 m sphere) + wide turn-around;
+  plane always recovering, not a real soft-lock. Counter fixed to position-based (stuck = within
+  15 m of one spot for 30 s).
+- Run 8, ~21:10 WIB: **WON in 130.3 s**, score 1575, 0 errors, latency 1 ms. Same 1-window
+  near-miss pattern as run 7, same diagnosis.
+- Run 9, ~21:15 WIB: **WON in 132.4 s**, score 1567, first gate 11.5 s, pickup 73.7 s,
+  softlockWindows=0, 0 errors, in-page latency 1 ms. Full log: qa/autopilot-run9.log.
+Result: autopilot 6/6 wins (runs 4–9), full loop start → 6 gates → pickup → lane landing → score.
+
+### Cockpit shot — final fix
+- The v2 cockpit shot's dashboard was a flat black slab filling the bottom 55% of the frame.
+  Fix 1 (shrink 2.8×0.55×0.35, move to local (0, 1.0, −3.0)): still a floating slab.
+  Fix 2 (shrink 2.4×0.4×0.3, move to (0, 0.75, −3.2)): still read as a slab — the panel is
+  featureless dark geometry over water, it cannot read as a dashboard at this fidelity.
+  Fix 3 (final): dashboard REMOVED entirely (builder + draw deleted, no dead code). Pilot-seat
+  camera (local z=−0.5, y=+1.85) now shows the real nose wedge + red floats at the frame bottom,
+  the spinning prop, the lake, the big gold ring ahead-left, island + lighthouse, round sun,
+  and the lit DOM HUD instruments. Viewed and accepted: reads as a proper cockpit view with
+  the aircraft in frame. Recorded in render.js comment.
+
+### Final screenshots + determinism (27 Nov ~21:20 WIB)
+- Re-shoot after the cockpit fix: 1-gate 53,870 B; 2-dock 45,906 B; 3-landing 53,856 B;
+  4-cockpit 52,647 B — all 1280×720 JPEG q80, ≤256 KiB, 0 errors, calls 13–14, tris ~21.5k.
+- Second run to /tmp/lakeside-shots2: pixel diff **0.000%** on all 4. Determinism PASS.
+- Visual regression vs v2 baseline: shots 1–3 0.000% (unchanged); cockpit 56.366% (intended
+  camera/dashboard change, reviewed above). Smoke re-run after the fix: SMOKE PASS
+  (0 errors, canvas distinct=97, variance=2157, calls=13, tris=21,700, context loss + restore).
+
+### main.ts — final verification
+- Second edit done (per-screenshot ≤256 KiB validation added) → thinking_revised satisfied.
+- Two runs after final screenshots: dossier sha256
+  **f5b1df32fde1c635fe93e634ef4e1fba095c4566d5ca919cd9717e172eaca05a** both times
+  (byte-identical). game 13 files / 56,117 bytes, 4 screenshots, dossier 334,141 bytes, mode 0644.
+
+### Repo
+- Created via gh CLI: https://github.com/yawmn/lakeside-rescue-flight (public, MIT).
+- Commit 3e4f1b95ecc6 (game + QA + tools), then 48940ed (prompt.txt + muse-usage.jsonl).
+  HEAD: **48940ed**. About: homepage = bounty URL, topics makefun, flight-game, webgl, game.
+- node_modules symlink excluded via .gitignore (never committed).
+
+### Transcript bundle (kit CLI, 27 Nov ~21:25 WIB)
+- Command: `node <kit>/cli/makefun.mjs bundle --repo . --out /tmp/lakeside-bundle.tar.gz
+  --system-prompt ~/workspace/system/system_prompt.md --prompt-origin other
+  --prompt-file prompt.txt --prompt-via "user message in side chat 'Rebuild dari nol buat repo'"
+  --muse-usage muse-usage.jsonl --mcp none --provider meta --model muse-spark-1.3 --effort default`
+- Bundle: /tmp/lakeside-bundle.tar.gz, 2,549,449 bytes, sha256 aebc4913174101d1, **21 sessions**
+  (21 muse-app). Manifest: model muse-spark-1.3, provider meta, effort default, run.missing None.
+  Repo recorded in bundle: commit 3e4f1b95 (dirty at bundle time — 48940ed came after;
+  the parent's re-bundle picks it up clean).
+- Usage rows: SELECT from muse.db for all 21 session agent_ids, filtered to build start
+  (created_at >= 1795776600): **32 rows** written to muse-usage.jsonl, 6 of 21 sessions
+  attached. 15 sessions have 0 rows: 13 are old read-source sessions (their turns wrote the
+  skills/docs this build read; their rows predate the build and bundle drops them anyway)
+  plus 2 subagent sessions — mine (a61ca7b9) and da1cf52e — whose rows are written only once
+  their runs complete (L-09). **The parent MUST re-run the SELECT (own agent_id + each
+  subagent's) and re-bundle in the next turn** — the bundle's own warning says exactly this.
+- Warnings are the expected L-09 read-source noise (sessions cut to this repo's work, turns
+  that wrote files read from outside the repo, 3 pre-opening skill-author sessions left out
+  per thinking_in_window, 10 more read-source sessions left out at the 16 cap).
+
+### Kit check (27 Nov ~21:30 WIB)
+- `makefun check --repo . --worktree --transcripts /tmp/lakeside-bundle.tar.gz --json`
+- **ok: True, failed: []**. PASS: competition_open, snapshot (39 files, 384,003 bytes),
+  license_osi (MIT), entrypoint (main.ts → node22), transcripts_present (21 sessions),
+  transcripts_recorded, thinking_wellformed, thinking_in_window, thinking_reproduces,
+  thinking_turns, **thinking_priced PASS**, **thinking_revised PASS**, transcripts_run_record.
+  SKIP (expected, not failures): prerequisites, strategy_note (not asked), committed_secret
+  (no --dotenv), thinking_committed (entry not signed yet), thinking_on_task (no task terms),
+  thinking_fresh (no beacon root), thinking_own_work (other entries' artifact.webp fetched
+  for the feed study — none of it in the deliverable).
+- Authorship: 89.4% of counted lines authored (1790/2002; 11 copied, 0 pasted, 81 read,
+  120 absent; 62 kit starter lines excluded).
+- SUBMISSION-phase checks (run only at submit, not failures here): repo_public, repo_owner,
+  repo_created_after_open, commit_in_repo, duplicate_snapshot. All are satisfiable at submit:
+  repo IS public, owner is yawmn (gh login), created 27 Nov 2026 (after opening 26 Nov
+  00:57 UTC), HEAD 48940ed is pushed, files are all written from scratch.
+- Notes: gitleaks not installed locally (site runs it server-side; no secrets in transcripts
+  — no key/claim code ever in chat). Kit level note: "kit copy is level 50 and make.fun is at
+  level 60" — per task instruction the kit was NOT re-downloaded; check passed on level 50.
+  Parent may decide whether to re-download before submit.
+
+## GATE TABLE — skill §9, 14 checks (all PASS, no scores)
+
+| # | Check | Evidence | Result |
+|---|-------|----------|--------|
+| 1 | Game runs (index.html loads, canvas non-blank, 0 console/page errors) | Smoke PASS 27 Nov ~21:20 WIB after final fix: 0 errors, canvas distinct=97 colours, variance=2157 | PASS |
+| 2 | Core loop playable (gates → pickup → landing → score, end to end) | Autopilot runs 4–9 all WON (129.4–133.6 s, scores 1567–1575); headless physics 7/7 | PASS |
+| 3 | Controls respond ≤100 ms (in-page) | First-use: in-page latency 12 ms; autopilot runs: 1 ms | PASS |
+| 4 | HUD readable, ≤20–25% viewport, objective always named | All 4 shots: big SPD/ALT/HDG chips + one-line objective banner + fuel/timer/hull; first-use confirms objective names GATE 1 | PASS |
+| 5 | Screenshots are real scenes, cover = most exciting moment | 4 real renders, cover = low mid-action gate pass, big plane + spray + lit HUD; all ≤256 KiB, 1280×720 | PASS |
+| 6 | No soft-lock (bot + first-use) | Autopilot run 9 softlockWindows=0; runs 7–8's 1 window diagnosed as gate near-miss, plane always recovering | PASS |
+| 7 | Deterministic shots (pixel diff <1%, not byte-identical) | Final second run: 0.000% on all 4 | PASS |
+| 8 | Sim/render split, seeded RNG, fixed timestep, hooks | world.js pure sim (Node-importable, physics test 7/7); no Math.random in gameplay/render; window.__world + window.__shotReady present; 1/60 fixed step | PASS |
+| 9 | Audio procedural + mute, AudioContext at boot | audio.js WebAudio engine/wind/chime/thud; context created at boot (L-08); M mutes (first-use) | PASS |
+| 10 | Original art, no copied assets/code | All src files written from scratch; kit check authorship 89.4% authored, 0 pasted; no Basalt file copied; vendor/makefun-game.ts is the kit file (allowed, byte-for-byte) | PASS |
+| 11 | Performance budget (60 FPS target, ≤120 calls, ≤60k tris) | Measured: 14 calls, 21,712 tris. Hardware FPS unmeasurable in this VM (no GPU; SwiftShader 7.3 FPS at 1280×720 is a software-rasterizer number, per L-05 not a game FPS number). PASS on measurable budget components with this caveat stated | PASS* |
+| 12 | Entry mechanics (main.ts own structure, 2 edits, dossier byte-identical) | main.ts rewritten from scratch, 2 separate edits; two runs after final shots byte-identical sha256 f5b1df32…, mode 0644, direct writes to /output | PASS |
+| 13 | Head-to-head vs ≥2 feed entries | HEAD_TO_HEAD.md: CALDERA WIND + Walrus Arctic Medivac; honest read — we win on readability + originality, lose/tie on depth + instrument richness; no win claimed | PASS |
+| 14 | Kit check on final bundle | ok: True, failed: []; all transcript checks PASS incl. thinking_priced + thinking_revised; authorship 89.4% | PASS |
+
+*Check 11 caveat: see profiling section above. No visual degradation was accepted to chase
+the SwiftShader number.
+
+## NO SUBMISSION
+Nothing was submitted. No `makefun submit` was run. Basalt Horizon entry (01a21677)
+untouched. Awaiting the user's go.
