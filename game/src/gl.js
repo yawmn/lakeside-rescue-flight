@@ -50,8 +50,8 @@ export function createGL(canvas, antialias = true) {
             sin(vWorld.x * 0.90 + uTime * 1.3) * 0.12 + sin(vWorld.z * 0.75 + uTime * 0.9) * 0.08,
             0.0,
             sin(vWorld.z * 0.85 + uTime * 1.1) * 0.12 + sin(vWorld.x * 0.65 + uTime * 0.7) * 0.08));
-          float g = pow(max(dot(n2, halfv), 0.0), 90.0);
-          col += vec3(1.0, 0.90, 0.70) * g * 0.8;
+          float g = pow(max(dot(n2, halfv), 0.0), 120.0);
+          col += vec3(1.0, 0.90, 0.70) * g * 0.45;
         }
       }
       float f = clamp((vDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);

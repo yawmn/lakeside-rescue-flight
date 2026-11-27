@@ -47,6 +47,7 @@ function buildRenderer() {
     gates: scenery.buildGateMesh,
     buoys: scenery.buildBuoyMesh,
     dock: scenery.buildDockMesh,
+    dockLights: scenery.buildDockLightsMesh,
     lighthouse: scenery.buildLighthouseMesh,
     trees: scenery.buildTreeMesh,
     lane: scenery.buildLaneMesh,
@@ -56,6 +57,9 @@ function buildRenderer() {
     nose: buildNoseMesh,
     spray: buildSprayMesh,
     beacon: (r) => makeMesh(r, meshFromFaces(box(0, 0, 0, 3, 3, 3, [1.0, 0.75, 0.15]))),
+    shadow: scenery.buildShadowMesh,
+    burstRing: scenery.buildBurstRingMesh,
+    shard: scenery.buildShardMesh,
   });
 }
 

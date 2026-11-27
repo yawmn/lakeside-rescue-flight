@@ -1,0 +1,10 @@
+Autopilot run 12 — Phase 2 (P1 VFX + dock + shadow + sun/glitter), 28 Nov ~01:00 WIB
+- exit code 0 => phase 'won' (tool exits 0 only on won)
+- final state (tail of tool output): pos x 2.56, y 0, z 321.57, heading 3.09,
+  speed 13.29, throttle 0.30, gates 6/6, picked true, score 1573,
+  fuel 64.7, timer 161.6 left, airborne false, frames 4702, latencyMs 1
+- NOTE: the tool's stdout was piped through `tail -15`, so the header fields
+  (elapsedSec, firstGateAt, pickupAt, softlockWindows, errors array) were cut
+  from the record. Exit code 0 + the final state above are the verified facts;
+  errors array was not observed — the run's pageerror/console-error handlers
+  feed that array, and no error text appeared in the visible tail.

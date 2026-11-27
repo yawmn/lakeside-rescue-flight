@@ -104,23 +104,25 @@ export function buildSkyMesh(r) {
 export function buildSunMesh(r) {
   // Round sun disc (triangle fan in the XY plane), pale gold, plus a larger
   // soft glow disc behind it so the dawn sun reads as a light source, not a
-  // flat coin. The glow is drawn first (behind) with a lower emissive.
+  // flat coin. The glow is a radial gradient (bright centre → sky-coloured
+  // rim) so its edge melts into the dawn sky instead of ending in a hard
+  // circle. The glow is drawn first (behind) with a lower emissive.
   const faces = [];
-  const glow = (R, c) => {
+  const glow = (R, cc, cr) => {
     const N = 18;
     for (let i = 0; i < N; i++) {
       const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
       faces.push({
         normal: [0, 0, 1],
         verts: [
-          [0, 0, -2, c[0], c[1], c[2]],
-          [Math.cos(a0) * R, Math.sin(a0) * R, -2, c[0], c[1], c[2]],
-          [Math.cos(a1) * R, Math.sin(a1) * R, -2, c[0], c[1], c[2]],
+          [0, 0, -2, cc[0], cc[1], cc[2]],
+          [Math.cos(a0) * R, Math.sin(a0) * R, -2, cr[0], cr[1], cr[2]],
+          [Math.cos(a1) * R, Math.sin(a1) * R, -2, cr[0], cr[1], cr[2]],
         ],
       });
     }
   };
-  glow(85, [0.95, 0.72, 0.42]);
+  glow(120, [1.0, 0.86, 0.58], [0.62, 0.45, 0.33]);
   const N = 18, R = 46;
   const c = [1.0, 0.88, 0.55];
   for (let i = 0; i < N; i++) {
@@ -231,15 +233,62 @@ export function buildBuoyMesh(r) {
 
 export function buildDockMesh(r) {
   const faces = [];
-  // Wooden floating dock + hut + survivor figure in a yellow jacket.
-  faces.push(...box(DOCK.x, 0.8, DOCK.z, 26, 1.2, 10, [0.55, 0.38, 0.22]));
-  faces.push(...box(DOCK.x - 8, 3.2, DOCK.z - 2, 7, 4.5, 6, [0.62, 0.44, 0.26]));
-  faces.push(...box(DOCK.x - 8, 6.2, DOCK.z - 2, 8.5, 1.0, 7.5, [0.85, 0.30, 0.25]));
-  faces.push(...box(DOCK.x + 6, 2.2, DOCK.z + 1, 1.6, 2.8, 1.6, [1.0, 0.80, 0.10])); // survivor
-  faces.push(...box(DOCK.x + 6, 4.2, DOCK.z + 1, 1.2, 1.2, 1.2, [0.95, 0.75, 0.60]));
-  // Dock posts.
-  for (const dx of [-12, 0, 12]) faces.push(...box(DOCK.x + dx, 2.0, DOCK.z + 5.5, 1, 3.5, 1, [0.45, 0.30, 0.18]));
+  // Bigger wooden floating dock + hut + survivor figure in a bright orange
+  // jacket with a raised waving arm — shot 2 was the weakest because the
+  // dock read as a small brown box; the deck is now 36 m wide, the
+  // survivor is taller and orange, and two lamp posts mark the front edge.
+  faces.push(...box(DOCK.x, 0.8, DOCK.z, 36, 1.2, 12, [0.55, 0.38, 0.22]));
+  faces.push(...box(DOCK.x - 10, 3.2, DOCK.z - 2, 9, 4.5, 7, [0.62, 0.44, 0.26]));
+  faces.push(...box(DOCK.x - 10, 6.2, DOCK.z - 2, 10.5, 1.0, 8.5, [0.85, 0.30, 0.25]));
+  // Survivor: orange jacket, head, raised waving arm (axis-aligned boxes).
+  faces.push(...box(DOCK.x + 8, 2.6, DOCK.z + 1, 2.2, 3.6, 2.0, [1.0, 0.45, 0.05])); // survivor body
+  faces.push(...box(DOCK.x + 8, 5.0, DOCK.z + 1, 1.5, 1.5, 1.5, [0.95, 0.75, 0.60])); // head
+  faces.push(...box(DOCK.x + 9.4, 5.8, DOCK.z + 1, 0.8, 3.0, 0.8, [1.0, 0.45, 0.05])); // raised arm
+  // Dock posts (front edge carries the lamps, drawn emissive separately).
+  for (const dx of [-16, 0, 16]) faces.push(...box(DOCK.x + dx, 2.5, DOCK.z + 5.5, 1, 5, 1, [0.45, 0.30, 0.18]));
   return makeMesh(r, meshFromFaces(faces));
+}
+
+// Dock lights: amber lamp heads on the two front posts + a red beacon on
+// the hut roof. Drawn emissive (0.9) in render so they read at dawn.
+export function buildDockLightsMesh(r) {
+  const faces = [];
+  const amber = [1.0, 0.72, 0.20];
+  faces.push(...box(DOCK.x - 16, 5.5, DOCK.z + 5.5, 1.6, 1.0, 1.6, amber));
+  faces.push(...box(DOCK.x + 16, 5.5, DOCK.z + 5.5, 1.6, 1.0, 1.6, amber));
+  faces.push(...box(DOCK.x - 10, 7.3, DOCK.z - 2, 1.2, 1.0, 1.2, [1.0, 0.15, 0.10]));
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+// Flat dark ellipse (circle fan, radius 1 in XZ) — the fake contact shadow
+// under the plane on the water. Scaled/faded per altitude in render.
+export function buildShadowMesh(r) {
+  const faces = [];
+  const N = 20;
+  const c = [0.02, 0.06, 0.10];
+  for (let i = 0; i < N; i++) {
+    const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+    faces.push({
+      normal: [0, 1, 0],
+      verts: [
+        [0, 0, 0, c[0], c[1], c[2]],
+        [Math.cos(a0), 0, Math.sin(a0), c[0], c[1], c[2]],
+        [Math.cos(a1), 0, Math.sin(a1), c[0], c[1], c[2]],
+      ],
+    });
+  }
+  return makeMesh(r, meshFromFaces(faces));
+}
+
+// Single gold torus at the origin — the gate-pass burst ring, scaled up
+// and faded in render. Same tube as the gate rings.
+export function buildBurstRingMesh(r) {
+  return makeMesh(r, meshFromFaces(ringFaces({ x: 0, y: 0, z: 0 })));
+}
+
+// Small gold shard — the gate-pass burst particles.
+export function buildShardMesh(r) {
+  return makeMesh(r, meshFromFaces(box(0, 0, 0, 1, 1, 1, [1.0, 0.78, 0.25])));
 }
 
 export function buildLighthouseMesh(r) {

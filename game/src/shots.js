@@ -18,7 +18,9 @@ export function applyShot(world, name) {
     return 'chase';
   }
   if (name === 'dock') {
-    world.pos = [0, 7, -925]; world.heading = 0; world.pitch = -0.02; world.roll = 0;
+    // Closer than v1 (z -925 → -948): the bigger dock + survivor + lamps now
+    // fill the frame instead of reading as a small brown box 55 m away.
+    world.pos = [0, 6, -948]; world.heading = 0; world.pitch = -0.02; world.roll = 0;
     world.speed = 30; world.throttle = 0.5; world.gatesPassed = 6; world.pickedUp = false;
     world.score = 600;
     world.events.push({ t: 42, kind: 'pickup', text: 'All gates clear — slow down at the dock!' });

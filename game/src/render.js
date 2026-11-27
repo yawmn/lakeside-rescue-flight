@@ -5,7 +5,7 @@ import {
   mat4Identity, mat4Mul, mat4Perspective, mat4LookAt, mat4Translate,
   mat4Scale, mat4RotateX, mat4RotateY, mat4RotateZ, clamp,
 } from './vec.js';
-import { GATES, nextTarget } from './world.js';
+import { GATES, nextTarget, terrainHeight } from './world.js';
 
 export function createScene(r, builders) {
   return {
@@ -17,6 +17,7 @@ export function createScene(r, builders) {
     gates: builders.gates(r),
     buoys: builders.buoys(r),
     dock: builders.dock(r),
+    dockLights: builders.dockLights(r),
     lighthouse: builders.lighthouse(r),
     trees: builders.trees(r),
     lane: builders.lane(r),
@@ -26,6 +27,9 @@ export function createScene(r, builders) {
     nose: builders.nose(r),
     spray: builders.spray(r),
     beacon: builders.beacon(r),
+    shadow: builders.shadow(r),
+    burstRing: builders.burstRing(r),
+    shard: builders.shard(r),
   };
 }
 
@@ -104,6 +108,7 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
   drawMesh(r, scene.buoys, ident, 0.1);
   drawMesh(r, scene.gates, ident, 0.35);
   drawMesh(r, scene.dock, ident, 0);
+  drawMesh(r, scene.dockLights, ident, 0.9); // amber lamps + hut roof beacon
   drawMesh(r, scene.lighthouse, ident, 0);
   drawMesh(r, scene.trees, ident, 0);
 
@@ -176,6 +181,86 @@ export function renderFrame(r, scene, w, camera, t, width, height) {
         let wm = mat4Translate(px, 0.3, pz);
         wm = mat4Mul(wm, mat4Scale(2.2 + k * 2.0, 0.12, 3.2));
         drawMesh(r, scene.spray, wm, 0.25, 0, { alpha: 0.4 * (1 - k) + 0.06 });
+      }
+    }
+  }
+
+  // Fake contact shadow: dark ellipse on the water under the plane, shrinking
+  // and fading as altitude rises. Water only (terrainHeight < 1), chase only
+  // — in cockpit view the plane sits behind/below the camera.
+  if (camera !== 'cockpit' && (w.phase === 'flying' || w.phase === 'won')) {
+    const alt = w.pos[1];
+    if (alt < 45 && terrainHeight(w.pos[0], w.pos[2]) < 1) {
+      const k = 1 - alt / 60;
+      let shm = mat4Translate(w.pos[0], 0.3, w.pos[2]);
+      shm = mat4Mul(shm, mat4Scale(6 * k + 2, 1, 9 * k + 3));
+      drawMesh(r, scene.shadow, shm, 0, 0, { alpha: 0.34 * k });
+    }
+  }
+
+  // Gate-pass burst: expanding gold ring + shards at the just-passed gate,
+  // for 1.25 s after the pass event. Live play only — frozen shot events sit
+  // at age 0 and are excluded, so shot compositions do not change.
+  {
+    let lastGate = null;
+    for (let i = w.events.length - 1; i >= 0; i--) {
+      if (w.events[i].kind === 'gate') { lastGate = w.events[i]; break; }
+    }
+    if (lastGate && w.gatesPassed > 0) {
+      const age = t - lastGate.t;
+      if (age > 0.05 && age < 1.3) {
+        const k = age / 1.3;
+        const g = GATES[w.gatesPassed - 1];
+        let bm = mat4Translate(g.x, g.y, g.z);
+        bm = mat4Mul(bm, mat4Scale(1 + 0.55 * k, 1 + 0.55 * k, 1));
+        drawMesh(r, scene.burstRing, bm, 0.5, 0, { alpha: 0.9 * (1 - k) });
+        for (let i = 0; i < 8; i++) {
+          const a = i * 2.399 + 0.7;
+          const rr = 4 + k * 18;
+          const sm = mat4Translate(g.x + Math.cos(a) * rr, g.y + Math.sin(a) * rr * 0.7, g.z + Math.sin(a * 1.3) * 3);
+          drawMesh(r, scene.shard, mat4Mul(sm, mat4Scale(0.6, 0.6, 0.6)), 0.4, 0, { alpha: 0.9 * (1 - k) });
+        }
+      }
+    }
+  }
+
+  // Landing splash: white puffs expanding around the floats right after a
+  // water touchdown / smooth landing / hard hit. Live play only (shot
+  // events at age 0 are excluded).
+  {
+    let lastSplash = null;
+    for (let i = w.events.length - 1; i >= 0; i--) {
+      const kd = w.events[i].kind;
+      if (kd === 'splash' || kd === 'win' || kd === 'hit') { lastSplash = w.events[i]; break; }
+    }
+    if (lastSplash) {
+      const age = t - lastSplash.t;
+      if (age > 0.05 && age < 1.5) {
+        const k = age / 1.5;
+        // Flat expanding foam on the water (wake-style quads): v2 used
+        // vertical spray boxes, which read as translucent glass slabs.
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.785 + 0.4;
+          const rr = 2 + k * 6;
+          const px = w.pos[0] + Math.cos(a) * rr;
+          const pz = w.pos[2] + Math.sin(a) * rr;
+          const s = 1.5 + k * 2.5;
+          let sm = mat4Translate(px, 0.3, pz);
+          sm = mat4Mul(sm, mat4Scale(s, 0.12, s * 1.4));
+          drawMesh(r, scene.spray, sm, 0.25, 0, { alpha: 0.55 * (1 - k) });
+        }
+        // A few small vertical puffs at the floats for the upward burst.
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.571 + 0.9;
+          const rr = 1.5 + k * 2;
+          const px = w.pos[0] + Math.cos(a) * rr;
+          const pz = w.pos[2] + Math.sin(a) * rr;
+          const py = 0.5 + k * 1.0;
+          const s = 0.5 + k * 0.7;
+          let sm = mat4Translate(px, py, pz);
+          sm = mat4Mul(sm, mat4Scale(s, s * 0.7, s));
+          drawMesh(r, scene.spray, sm, 0, 0, { alpha: 0.5 * (1 - k) });
+        }
       }
     }
   }

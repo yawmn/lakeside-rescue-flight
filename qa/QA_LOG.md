@@ -455,3 +455,104 @@ Verification (commands + outputs):
   both times (byte-identical). Game 14 files / 96,291 bytes, dossier
   466,210 bytes. (Hash changed from 1e1d951f… because code + screenshots
   changed, as expected.)
+
+### Kit check on re-bundle at new HEAD (28 Nov 00:55 WIB)
+- Bundle: /tmp/lakeside-bundle-v4.tar.gz, 3,602,577 bytes, sha256
+  9ff1499ce6a0a01d74ca49f08411ad1e61e7d5248911b9eb435b492ef36015cd.
+  Manifest: repo commit ae54b5a, 25 sessions (21 + polish d268df30 +
+  cockpit ea4d3955 + this session 5ea526a5 + 1 read-source). Bundle flags:
+  --mcp none --provider meta --model muse-spark-1.3 --effort default.
+  Kit NOT re-downloaded (level 50 vs site 60 note unchanged; per task
+  instruction).
+- Check: `node <kit>/cli/makefun.mjs check --repo . --worktree
+  --transcripts /tmp/lakeside-bundle-v4.tar.gz --json` => ok: true,
+  failed: []. Authorship 91.1% (3122/3426; 37 copied, 0 pasted).
+  thinking_priced + thinking_revised PASS. Usage-row warning as expected
+  (L-09): 0 rows on 19 of 25 sessions incl. this session — rows attach
+  after the turn ends; the parent re-runs the SELECT + re-bundles before
+  submit if it wants them attached.
+- Submission-phase checks (repo_public, repo_owner,
+  repo_created_after_open, commit_in_repo, duplicate_snapshot) run only
+  at submit, not failures here.
+- NO SUBMISSION made. Fallback HEAD 6633df1 untouched in history
+  (this work is a commit on top, ae54b5a; no force-push, no rewrite).
+- This appendix is uncommitted in the working tree on purpose — committing
+  it would change HEAD and stale the bundle again; the pre-submit
+  re-bundle picks it up.
+- Note: commit ae54b5a also swept in research/PHASE1_AUDIT_AND_SKILLS.md
+  and research/threejs-game-skills-notes.md, left uncommitted in the
+  working tree by the parallel autonomous-evolution audit work. Harmless
+  .md research notes (no game code); they ride in the snapshot as repo
+  files.
+
+## PHASE 2 — P1 VFX + dock + contact shadow + sun/glitter (28 Nov 00:40–01:05 WIB)
+Executor from HEAD ae54b5a. P1 per PHASE1_AUDIT_AND_SKILLS.md §4. Render-only
+(gl.js, render.js, scenery.js, shots.js framing, main.js wiring); world.js /
+sim / HUD / controls untouched. Wake trail already existed (visual pass) —
+not duplicated.
+Change (BRIEF.md swap recorded): gate-pass burst (expanding gold torus +
+8 gold shards, 1.25 s after the pass event, live play only — frozen shot
+events at age 0 are excluded so shot compositions do not change); landing
+splash (flat expanding foam ring + 4 small puffs after splash/win/hit
+events, live play only); fake contact shadow (dark ellipse on the water
+under the plane, shrinking/fading with altitude, water + chase only);
+dock enlarged 26→36 m, survivor bigger in bright orange with a raised
+waving arm, amber lamp heads on the front posts + red hut-roof beacon
+(drawn emissive 0.9), dock shot reframed closer (plane z -925 → -948);
+sun glow is now a radial gradient (bright core → sky-coloured rim, R 120)
+instead of a flat disc; water glitter softened per parent note
+(shader: power 90 → 120, strength 0.8 → 0.45 — the white splotch patches
+on the right half of shot 1 are gone, now fine sparkle).
+Defects found by viewing probe shots and fixed in the same pass:
+- v1 splash used vertical spray boxes at s up to 3.4 → 5 m translucent
+  slabs right at the chase camera that filled the frame. v2 (s ≤ 1.5)
+  still read as glass slabs clustered near the camera. v3 (final): flat
+  expanding foam quads on the water + 4 small vertical puffs — reads as
+  foam, no slabs. Verified in /tmp/vfx-splash.jpg.
+- v1 burst ring scale 1+0.9k filled the frame at close range; reduced to
+  1+0.55k. Verified in /tmp/vfx-burst.jpg: gold ring + shards around the
+  just-passed gate, toast "Gate 1 / 6 — +100".
+Verification (commands + outputs):
+- Smoke (tools/smoke.mjs): SMOKE PASS — 0 console/page errors, canvas
+  distinct=143, variance=2473, calls=14, tris=28,392, context loss +
+  restore OK. (Calls/tris up from 14/~23k at 6633df1: ellipsoid clouds
+  from the visual pass, + dock lights + shadow draws.)
+- VFX probe (tools/probe-vfx.mjs, new — drives window.__world directly,
+  burst gate event 0.6 s old / splash event 0.6 s old): burst shot calls=25
+  (ring + 8 shards), splash shot calls=54, errors=0. Both viewed: burst
+  reads as a gold flash around the passed gate; splash reads as flat foam
+  + small puffs. Probe is a one-off diagnostic, not shipped game code.
+- Shots (tools/shoot.mjs): 4 shots 1280x720 JPEG q80, 0 errors,
+  calls=16 (chase) / 29 (cockpit), tris=28,424 / 27,790 — 1-gate 70,971 B;
+  2-dock 58,847 B; 3-landing 55,271 B; 4-cockpit 80,868 B (all ≤256 KiB).
+  Viewed each: shot 1 sun is a soft gradient glow, glitter is fine
+  sparkle, contact shadow faintly visible under the floats; shot 2 dock
+  is bigger with glowing amber lamps, survivor still small and partly
+  behind the plane's wing — improved but still the weakest shot (honest);
+  shots 3–4 framing unchanged.
+- Determinism (shoot --second + PIL diff): pixel diff 0.009% (1-gate),
+  0.000% (2-dock, 3-landing, 4-cockpit) — all <1% PASS. (The 0.009% on
+  shot 1 is ~80 px, below threshold; cause not isolated — likely
+  SwiftShader rasterization on the glitter path, frozen uTime is
+  deterministic by construction.)
+- Autopilot (tools/autopilot.mjs, run 12): exit 0 = phase 'won' — gates
+  6/6, pickup true, score 1573, fuel 64.7, timer 161.6 left, frames 4702,
+  latency 1 ms. Full log: qa/autopilot-run12-phase2.log (header fields
+  elapsed/firstGate/pickup/softlock/errors cut by `tail -15` in the
+  record — exit code + final state are the verified facts).
+- Mobile check (tools/mobile-check.mjs, new): 390x844 viewport — canvas
+  390x844, scrollWidth 390 = innerWidth (no horizontal overflow), start
+  button visible, tap-to-start works (phase flying, speed 12.8), 0 errors.
+  Full touch sticks NOT built (P3, deferred).
+- main.ts two runs (MAKEFUN_OUTPUT_DIR=/tmp/out1, /tmp/out2): dossier
+  sha256 8273e83886a829e1722f0e4c1ce4fd738caae38e81a284b898a1908a049e466e
+  both times (byte-identical). Game 14 files / 102,468 bytes, dossier
+  461,150 bytes. (Hash changed from b14cec6d… because code + screenshots
+  changed, as expected.)
+- Render budget: worst observed 54 calls / 28,880 tris (splash probe) vs
+  budget 120 / 60k — inside. Hardware FPS still unmeasurable in this VM
+  (SwiftShader numbers are never game FPS — gate #11 caveat stands).
+- P2 DEFERRED (no time left in the ~01:00 WIB build window): chase-camera
+  FOV punch + lag/tilt, HUD VSI + compass tape. P3 DEFERRED per plan:
+  mission variety, weather/wind, full touch controls, shadow mapping,
+  title screen, Three.js migration, paid APIs.

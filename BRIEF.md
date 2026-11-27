@@ -122,3 +122,26 @@ headless physics (gentle landing scores, hard arrival crashes) → profiling on 
   was a huge flat moon (R 150) — glitter retuned (amp 0.12, power 90) and
   glow shrunk (R 85); clouds read grey until given emissive 0.45; the yoke
   hub cube blocked the attitude gauge and was removed, yoke lowered.
+- 2026-11-28 00:40–01:05 WIB (Phase 2, P1) — OUT: no gate-pass feedback
+  beyond a chime + toast; no landing splash; no shadow anywhere; dock
+  26 m with a small yellow-box survivor and no lights (shot 2 the weakest);
+  sun a flat pale disc (glow R 85, single colour); water glitter as
+  oversized white splotch patches. IN: gate-pass burst — expanding gold
+  torus + 8 gold shards for 1.25 s after the pass event (live play only,
+  frozen shot events excluded); landing splash — flat expanding foam ring
+  + 4 small puffs after splash/win/hit events (live play only); fake
+  contact shadow — dark ellipse on the water under the plane, shrinking
+  and fading with altitude (water + chase only, no shadow map); dock
+  36 m, survivor bigger in bright orange with a raised waving arm, amber
+  lamp heads on the front posts + red hut-roof beacon (emissive), dock
+  shot reframed closer (plane z -925 → -948); sun glow radial gradient
+  (bright core → sky-coloured rim, R 120); water glitter softened
+  (shader power 90 → 120, strength 0.8 → 0.45). REASON: Phase 1 audit
+  priority list P1 — event VFX, dock readability, contact shadow, sun/haze
+  tuning. Render-only (render.js, scenery.js, gl.js shader constants,
+  shots.js framing, main.js wiring); world.js / sim / HUD / controls
+  untouched. Two defects found by viewing probe shots and fixed in the
+  same pass: splash v1/v2 vertical spray boxes read as giant translucent
+  glass slabs at the chase camera → v3 flat foam quads; burst ring scale
+  1+0.9k filled the frame at close range → 1+0.55k. P2 (camera FOV punch,
+  HUD VSI + compass tape) deferred — build window ended ~01:00 WIB.
